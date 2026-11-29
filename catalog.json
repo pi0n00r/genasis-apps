@@ -11,10 +11,10 @@
       "healthy_error": null,
       "home": "https://nextcloud.com/",
       "location": "/workspace/trains/community/nextcloud",
-      "latest_version": "1.2.1",
+      "latest_version": "1.2.2",
       "latest_app_version": "34.0.6-fpm-6e24ee63",
-      "latest_human_version": "34.0.6-fpm-6e24ee63_1.2.1",
-      "last_update": "2026-11-18 07:30:00",
+      "latest_human_version": "34.0.6-fpm-6e24ee63_1.2.2",
+      "last_update": "2026-11-29 22:47:12",
       "name": "nextcloud",
       "recommended": false,
       "title": "Nextcloud",
@@ -126,7 +126,8 @@
           "uid": 568,
           "user_name": "Host user is [apps]"
         }
-      ]
+      ],
+      "risks": []
     }
   }
 }
