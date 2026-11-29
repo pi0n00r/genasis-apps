@@ -44,6 +44,7 @@
 {% endif %}
 {% do nc_container.set_user(values.run_as.user, values.run_as.group) %}
 {% do nc_container.healthcheck.set_custom_test(["CMD", "/healthcheck.sh"]) %}
+{% do nc_container.healthcheck.set_start_period(300) %}
 {% do nc_container.add_extra_host("host.docker.internal", "host-gateway") %}
 {% do nc_container.depends.add_dependency(values.consts.postgres_container_name, "service_healthy") %}
 {% do nc_container.depends.add_dependency(values.consts.redis_container_name, "service_healthy") %}
@@ -221,6 +222,10 @@
   {% do nc_container.environment.add_env("IX_IMAGINARY_URL", "http://%s:%s" | format(values.consts.imaginary_container_name, values.consts.internal_imaginary_port)) %}
 {% endif %}
 
+{# Internal callers must use the plain HTTP listener. The HTTPS listener's
+   certificate is issued for the public host, not the Docker service name. #}
+{% set nc_internal_url = "http://%s:%d" | format(values.consts.nginx_container_name, values.consts.internal_nginx_http_port) %}
+
 {# -- HaRP (AppAPI) -- #}
 {% do nc_container.environment.add_env("IX_HARP", values.nextcloud.harp.enabled) %}
 {% if values.nextcloud.harp.enabled %}
@@ -233,7 +238,6 @@
   {# Certificates are only generated when missing, ExApps fail to connect if they change #}
   {% do harp_container.add_storage("/certs", values.storage.harp_certs) %}
   {# Reach Nextcloud internally, going through the external URL can be blocked by reverse proxies #}
-  {% set nc_internal_url = "http://%s:%d" | format(values.consts.nginx_container_name, values.consts.internal_nginx_http_port) %}
   {% do harp_container.environment.add_env("NC_INSTANCE_URL", nc_internal_url) %}
   {% do harp_container.environment.add_env("HP_SHARED_KEY", values.nextcloud.harp.shared_key) %}
   {% do harp_container.environment.add_env("HP_EXAPPS_ADDRESS", "0.0.0.0:%d"| format(values.consts.internal_harp_port)) %}
@@ -265,10 +269,7 @@
   {% do notify_push_container.set_user(values.run_as.user, values.run_as.group) %}
   {% do notify_push_container.set_read_only(true) %}
   {% do notify_push_container.healthcheck.set_test("netcat", {"port": values.consts.internal_notify_push_port}) %}
-  {% do notify_push_container.environment.add_env("NEXTCLOUD_URL", "%s://%s:%s" | format(
-    "https" if values.network.certificate_id else "http",
-    values.consts.nginx_container_name, values.network.web_port.port_number
-  )) %}
+  {% do notify_push_container.environment.add_env("NEXTCLOUD_URL", nc_internal_url) %}
   {% do notify_push_container.environment.add_env("CONFIG_FILE", "%s/config/config.php" | format(values.consts.html_path)) %}
   {% do notify_push_container.depends.add_dependency(values.consts.nextcloud_container_name, "service_healthy") %}
   {% do notify_push_container.add_storage(values.consts.html_path, dict(values.storage.html, **{"read_only": true})) %}
