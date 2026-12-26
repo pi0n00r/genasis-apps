@@ -5,6 +5,9 @@
 {% set tpl = ix_lib.base.render.Render(values) %}
 
 {# The pinned Nextcloud entrypoint passes these values as separate occ option arguments. #}
+{% if values.nextcloud.admin_user[:1] == "-" %}
+  {% do tpl.funcs.fail("Admin user must not begin with a hyphen during initial installation") %}
+{% endif %}
 {% if values.nextcloud.admin_password[:1] == "-" %}
   {% do tpl.funcs.fail("Admin password must not begin with a hyphen during initial installation") %}
 {% endif %}
