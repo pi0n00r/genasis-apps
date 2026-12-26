@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/community/monerod/1.2.24",
+        "location": "/__w/genasis-apps/genasis-apps/trains/community/monerod/1.2.24",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "v0.18.5.4_1.2.24",

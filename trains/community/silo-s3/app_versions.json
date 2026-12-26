@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/community/silo-s3/1.0.2",
+        "location": "/__w/genasis-apps/genasis-apps/trains/community/silo-s3/1.0.2",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "RELEASE.2026-11-12T00-00-00Z_1.0.2",

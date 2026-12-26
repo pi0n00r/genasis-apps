@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/stable/prometheus/1.4.27",
+        "location": "/__w/genasis-apps/genasis-apps/trains/stable/prometheus/1.4.27",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "v3.16.0_1.4.27",

@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/enterprise/aistor/1.0.6",
+        "location": "/__w/genasis-apps/genasis-apps/trains/enterprise/aistor/1.0.6",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "RELEASE.2026-09-19T17-05-25Z.oem_1.0.6",

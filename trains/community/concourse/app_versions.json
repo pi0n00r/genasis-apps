@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/community/concourse/1.2.61",
+        "location": "/__w/genasis-apps/genasis-apps/trains/community/concourse/1.2.61",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "8.3.3_1.2.61",

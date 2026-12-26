@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/stable/wg-easy/2.1.15",
+        "location": "/__w/genasis-apps/genasis-apps/trains/stable/wg-easy/2.1.15",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "15.5.0_2.1.15",

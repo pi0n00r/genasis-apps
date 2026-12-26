@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/community/mattermost/1.2.68",
+        "location": "/__w/genasis-apps/genasis-apps/trains/community/mattermost/1.2.68",
         "last_update": "2026-11-18 09:27:01",
         "required_features": [],
         "human_version": "12.1.0_1.2.68",

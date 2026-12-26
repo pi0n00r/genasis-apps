@@ -3,7 +3,7 @@
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/apps/apps/trains/community/rtsp-stream-hub/1.0.9",
+        "location": "/__w/genasis-apps/genasis-apps/trains/community/rtsp-stream-hub/1.0.9",
         "last_update": "2026-11-19 12:48:49",
         "required_features": [],
         "human_version": "1.2.0_1.0.9",
