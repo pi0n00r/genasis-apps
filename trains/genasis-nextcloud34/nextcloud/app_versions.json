@@ -1,13 +1,13 @@
 {
-    "1.2.5": {
+    "1.2.6": {
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/genasis-apps/genasis-apps/trains/genasis-nextcloud34/nextcloud/1.2.5",
-        "last_update": "2026-12-26 10:05:41",
+        "location": "/__w/genasis-apps/genasis-apps/trains/genasis-nextcloud34/nextcloud/1.2.6",
+        "last_update": "2026-12-26 11:28:59",
         "required_features": [],
-        "human_version": "34.0.7_1.2.5",
-        "version": "1.2.5",
+        "human_version": "34.0.7_1.2.6",
+        "version": "1.2.6",
         "app_metadata": {
             "app_version": "34.0.7",
             "capabilities": [
@@ -138,7 +138,7 @@
             ],
             "title": "Nextcloud",
             "train": "genasis-nextcloud34",
-            "version": "1.2.5",
+            "version": "1.2.6",
             "risks": [
                 {
                     "key": "docker_access",
@@ -217,7 +217,7 @@
                             {
                                 "variable": "admin_user",
                                 "label": "Admin User",
-                                "description": "The admin user for Nextcloud.",
+                                "description": "The admin user for Nextcloud. It cannot begin with a hyphen.",
                                 "schema": {
                                     "type": "string",
                                     "default": "",
@@ -227,7 +227,7 @@
                             {
                                 "variable": "admin_password",
                                 "label": "Admin Password",
-                                "description": "The admin password for Nextcloud.",
+                                "description": "The admin password for Nextcloud. It cannot begin with a hyphen.",
                                 "schema": {
                                     "type": "string",
                                     "default": "",
@@ -248,6 +248,7 @@
                             {
                                 "variable": "db_password",
                                 "label": "Database Password",
+                                "description": "The database password cannot begin with a hyphen.",
                                 "schema": {
                                     "type": "string",
                                     "default": "",
@@ -3164,7 +3165,7 @@
             ],
             "title": "Nextcloud",
             "train": "genasis-nextcloud34",
-            "version": "1.2.5",
+            "version": "1.2.6",
             "risks": [
                 {
                     "key": "docker_access",
