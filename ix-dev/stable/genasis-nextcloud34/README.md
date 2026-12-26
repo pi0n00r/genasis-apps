@@ -10,3 +10,7 @@ retaining separate persistent storage and secret inputs.
 Select the genasis-nextcloud34 package explicitly in the stable train. It is
 a separate package from Nextcloud; no installation or upgrade may silently
 switch to the Nextcloud 35 package or migrate an older custom-train installation.
+
+This catalog install sets up the container stack. The six PHP apps and Context
+Agent require separate qualified provisioning. Migrating an existing custom
+Nextcloud app requires a reviewed backup and conversion procedure.
