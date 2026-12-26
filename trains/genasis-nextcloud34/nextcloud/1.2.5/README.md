@@ -9,15 +9,3 @@ retaining separate persistent storage and secret inputs.
 
 The genasis-nextcloud34 train requires explicit selection. It must not
 silently upgrade an installation to Nextcloud 35 or cross into another train.
-
-<!-- x-readme:warnings:start -->
-
-**!!! WARNING !!!**
-
-This application can be granted additional elevated permissions beyond standard containerization protections, depending on the configuration. Use at your own risk.
-
-The following additional privileges may be enabled from installing this application:
-
-• Docker Socket Access
-
-<!-- x-readme:warnings:end -->
