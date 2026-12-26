@@ -88,7 +88,8 @@ questions:
                 description: |
                   The tesseract languages to install for OCRmypdf.</br>
                   See a list of language codes here https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html.</br>
-                  Typing a wrong language code will block the container from starting.
+                  Use 3–7 letters, digits, underscores or hyphens per code (for example, eng or chi_sim).
+                  Unsupported language packages will still fail the image build.
                 schema:
                   type: list
                   default: []
@@ -101,6 +102,7 @@ questions:
                         min_length: 3
                         # eg chi-sim
                         max_length: 7
+                        valid_chars: "^[A-Za-z0-9_-]{3,7}$"
                         required: true
         - variable: performance
           label: Performance

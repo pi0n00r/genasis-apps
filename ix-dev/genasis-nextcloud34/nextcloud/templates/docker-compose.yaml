@@ -21,6 +21,11 @@
 
 {% set nc_net = tpl.networks.create_internal("nextcloud-net") %}
 
+{% for language in values.nextcloud.build.tesseract_languages %}
+  {% if not tpl.funcs.match_regex(language, "^[A-Za-z0-9_-]{3,7}$") %}
+    {% do tpl.funcs.fail("Tesseract language codes must be 3–7 letters, digits, underscores or hyphens") %}
+  {% endif %}
+{% endfor %}
 {% set nc_custom_image = namespace(x=[]) %}
 {% do builder(values.nextcloud.build, nc_custom_image) %}
 
