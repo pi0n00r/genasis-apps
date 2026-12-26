@@ -41,7 +41,6 @@ class InternalListenerTest(unittest.TestCase):
                 self.assertIn("listen [::]:8080 ssl;" if tls else "listen [::]:8080;", rendered)
                 self.assertEqual("ssl_certificate " in rendered, tls)
 
-
     def test_full_chart_render_keeps_listener_internal_for_all_feature_combinations(self):
         published = APP.parents[2] / "trains/genasis-nextcloud34/nextcloud/1.2.6"
         self.assertEqual(
