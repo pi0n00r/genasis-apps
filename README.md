@@ -4,6 +4,12 @@ This repository contains the Docker-Compose based App catalog used by TrueNAS sy
 
 ![image](https://github.com/user-attachments/assets/2f00c325-9d6a-46ff-8162-a080fd8a156a)
 
+## geNASis Nextcloud 34 catalog notes
+
+The opt-in `genasis-nextcloud34` train contains Nextcloud 34.0.7. See the
+[chart 1.2.7 operator notes](catalog-notes/nextcloud-34.0.7-chart-1.2.7.md)
+for its pinned services, setup boundaries, and recovery requirements.
+
 ## Deprecating Apps, Features, Configuration or Functionality
 
 When an `App`, `Feature`, `Configuration` or `Functionality` is deprecated, it will be marked as such.
