@@ -27,7 +27,10 @@ class StableIdentityTest(unittest.TestCase):
         self.assertEqual((old["train"], old["name"], old["version"]),
                          ("genasis-nextcloud34", "nextcloud", "1.2.7"))
         self.assertEqual((stock["train"], stock["name"]), ("stable", "nextcloud"))
-        self.assertIn("https://github.com/pi0n00r/genasis-apps/tree/master/ix-dev/stable/genasis-nextcloud34", new["sources"])
+        self.assertIn(
+            "https://github.com/pi0n00r/genasis-apps/tree/master/ix-dev/stable/genasis-nextcloud34",
+            new["sources"],
+        )
 
 
 if __name__ == "__main__":
