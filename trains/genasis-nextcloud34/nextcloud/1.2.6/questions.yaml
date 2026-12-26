@@ -49,14 +49,14 @@ questions:
                 description: Postgres 18
         - variable: admin_user
           label: Admin User
-          description: The admin user for Nextcloud.
+          description: The admin user for Nextcloud. It cannot begin with a hyphen.
           schema:
             type: string
             default: ""
             required: true
         - variable: admin_password
           label: Admin Password
-          description: The admin password for Nextcloud.
+          description: The admin password for Nextcloud. It cannot begin with a hyphen.
           schema:
             type: string
             default: ""
@@ -71,6 +71,7 @@ questions:
             private: true
         - variable: db_password
           label: Database Password
+          description: The database password cannot begin with a hyphen.
           schema:
             type: string
             default: ""
