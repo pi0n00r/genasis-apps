@@ -1,1 +1,2 @@
-[]
+# Retain the installed 1.2.6 chart for exact rollback after the 1.2.7 Notify Push repair.
+- 1.2.6
