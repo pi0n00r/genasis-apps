@@ -94,9 +94,15 @@ GENASIS_NEXTCLOUD34_SOURCE = (
     "https://github.com/pi0n00r/genasis-apps/tree/master/"
     "ix-dev/genasis-nextcloud34/nextcloud"
 )
+GENASIS_NEXTCLOUD34_STABLE_SOURCE = (
+    "https://github.com/pi0n00r/genasis-apps/tree/master/"
+    "ix-dev/stable/genasis-nextcloud34"
+)
 
 
 def catalog_identity(train: str, app_name: str):
+    if (train, app_name) == ("stable", "genasis-nextcloud34"):
+        return GENASIS_NEXTCLOUD34_MAINTAINERS, GENASIS_NEXTCLOUD34_STABLE_SOURCE
     if train == GENASIS_NEXTCLOUD34_TRAIN:
         if app_name != "nextcloud":
             raise ValueError(f"Unexpected app in {GENASIS_NEXTCLOUD34_TRAIN}: {app_name}")
@@ -858,7 +864,7 @@ def update_app(app: App, bump_version: bool, set_date_added: bool, already_bumpe
         changed = True
 
     sources = set(app_config.get("sources", []))
-    if app.train == GENASIS_NEXTCLOUD34_TRAIN:
+    if app.train == GENASIS_NEXTCLOUD34_TRAIN or (app.train, app.name) == ("stable", "genasis-nextcloud34"):
         sources.discard(f"https://apps.truenas.com/catalog/{app.name}_{app.train}/")
         updated_sources = sorted(sources | {app_source})
         if app_config.get("sources", []) != updated_sources:
