@@ -1,13 +1,13 @@
 {
-    "1.2.6": {
+    "1.2.7": {
         "healthy": true,
         "supported": true,
         "healthy_error": null,
-        "location": "/__w/genasis-apps/genasis-apps/trains/genasis-nextcloud34/nextcloud/1.2.6",
-        "last_update": "2026-12-26 11:28:59",
+        "location": "/__w/genasis-apps/genasis-apps/trains/genasis-nextcloud34/nextcloud/1.2.7",
+        "last_update": "2026-12-26 16:37:42",
         "required_features": [],
-        "human_version": "34.0.7_1.2.6",
-        "version": "1.2.6",
+        "human_version": "34.0.7_1.2.7",
+        "version": "1.2.7",
         "app_metadata": {
             "app_version": "34.0.7",
             "capabilities": [
@@ -138,7 +138,7 @@
             ],
             "title": "Nextcloud",
             "train": "genasis-nextcloud34",
-            "version": "1.2.6",
+            "version": "1.2.7",
             "risks": [
                 {
                     "key": "docker_access",
@@ -3165,7 +3165,7 @@
             ],
             "title": "Nextcloud",
             "train": "genasis-nextcloud34",
-            "version": "1.2.6",
+            "version": "1.2.7",
             "risks": [
                 {
                     "key": "docker_access",
