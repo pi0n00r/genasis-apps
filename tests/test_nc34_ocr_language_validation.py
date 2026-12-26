@@ -31,6 +31,8 @@ class NextcloudOCRLanguageValidationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             chart = Path(temporary) / "chart"
             shutil.copytree(SOURCE, chart)
+            shutil.copytree(ROOT / "library/2.3.25",
+                            chart / "templates/library/base_v2_3_25", dirs_exist_ok=True)
             values = yaml.safe_load((chart / "templates/test_values/basic-values.yaml").read_text())
             values.update(yaml.safe_load((chart / "ix_values.yaml").read_text()))
 

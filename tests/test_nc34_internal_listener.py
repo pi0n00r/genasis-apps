@@ -45,6 +45,8 @@ class InternalListenerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             package = Path(root) / "chart"
             shutil.copytree(APP, package)
+            shutil.copytree(APP.parents[2] / "library/2.3.25",
+                            package / "templates/library/base_v2_3_25", dirs_exist_ok=True)
             for harp, push, tls in itertools.product((False, True), repeat=3):
                 with self.subTest(harp=harp, push=push, tls=tls):
                     fixture = "https-values.yaml" if tls else "basic-values.yaml"
