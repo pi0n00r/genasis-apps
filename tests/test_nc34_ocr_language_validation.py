@@ -30,10 +30,7 @@ class NextcloudOCRLanguageValidationTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             chart = Path(temporary) / "chart"
-            shutil.copytree(PUBLISHED, chart)
-            for file in ("app.yaml", "questions.yaml"):
-                shutil.copy2(SOURCE / file, chart / file)
-            shutil.copy2(SOURCE / "templates/docker-compose.yaml", chart / "templates/docker-compose.yaml")
+            shutil.copytree(SOURCE, chart)
             values = yaml.safe_load((chart / "templates/test_values/basic-values.yaml").read_text())
             values.update(yaml.safe_load((chart / "ix_values.yaml").read_text()))
 

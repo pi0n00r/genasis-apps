@@ -420,6 +420,41 @@ questions:
                               type: string
                               required: true
                               private: true
+        - variable: task_worker
+          label: Task Processing Worker
+          description: |
+            Run the Nextcloud core Task Processing worker in separate containers.</br>
+            Each replica runs the pinned taskprocessing:worker command continuously.</br>
+            The worker uses the same persistent HTML, data and additional mounts as Nextcloud.</br>
+            Set replicas and per-replica limits explicitly when migrating an existing worker workload.
+          schema:
+            type: dict
+            attrs:
+              - variable: enabled
+                label: Enabled
+                schema:
+                  type: boolean
+                  default: false
+              - variable: replicas
+                label: Replicas
+                description: Number of Task Processing worker containers.
+                schema:
+                  type: int
+                  default: 1
+                  min: 1
+                  max: 8
+              - variable: cpus
+                label: CPUs per replica
+                schema:
+                  type: int
+                  default: 1
+                  min: 1
+              - variable: memory
+                label: Memory per replica (MB)
+                schema:
+                  type: int
+                  default: 2048
+                  min: 512
         - variable: notify_push
           label: Notify Push
           description: |

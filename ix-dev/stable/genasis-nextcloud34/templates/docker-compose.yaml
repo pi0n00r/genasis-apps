@@ -217,6 +217,26 @@
   {% do cron_container.add_storage(store.mount_path, store) %}
 {% endfor %}
 
+{# -- Nextcloud core Task Processing worker; opt-in with explicit capacity controls. -- #}
+{% if values.nextcloud.task_worker.enabled %}
+  {% set worker_container = tpl.add_container(values.consts.task_worker_container_name, "image") %}
+  {% do worker_container.add_network(nc_net) %}
+  {% if nc_custom_image.x %}
+    {% do worker_container.build_image(nc_custom_image.x) %}
+  {% endif %}
+  {% do worker_container.set_user(values.run_as.user, values.run_as.group) %}
+  {% do worker_container.set_entrypoint(["/bin/sh", "-c", "set -e; while true; do php /var/www/html/occ taskprocessing:worker -v -t 60; done"]) %}
+  {% do worker_container.healthcheck.use_built_in() %}
+  {% do worker_container.deploy.set_replicas(values.nextcloud.task_worker.replicas) %}
+  {% do worker_container.deploy.resources.set_limits(values.nextcloud.task_worker.cpus, values.nextcloud.task_worker.memory) %}
+  {% do worker_container.depends.add_dependency(values.consts.nextcloud_container_name, "service_healthy") %}
+  {% do worker_container.add_storage(values.consts.html_path, values.storage.html) %}
+  {% do worker_container.add_storage(values.consts.data_path, values.storage.data) %}
+  {% for store in values.storage.additional_storage %}
+    {% do worker_container.add_storage(store.mount_path, store) %}
+  {% endfor %}
+{% endif %}
+
 {# -- Imaginary -- #}
 {% do nc_container.environment.add_env("IX_IMAGINARY", values.nextcloud.previews.enabled and values.nextcloud.previews.imaginary.enabled) %}
 {% if values.nextcloud.previews.enabled and values.nextcloud.previews.imaginary.enabled %}

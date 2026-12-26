@@ -20,8 +20,8 @@ keywords:
 - http
 - web
 - php
-lib_version: 2.3.24
-lib_version_hash: e7d267a3d06a268abd65e89f72f8b1d71bf4e958056a96bf69de145786bbdf06
+lib_version: 2.3.25
+lib_version_hash: fcd095e35be2c69f5267eb7bfc3af677a0ddb7e4dc8313aeae3f9f935a74c737
 maintainers:
 - email: 131018595+pi0n00r@users.noreply.github.com
   name: pi0n00r

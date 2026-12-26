@@ -39,6 +39,7 @@ images:
 consts:
   nextcloud_container_name: nextcloud
   cron_container_name: cron
+  task_worker_container_name: task-worker
   perms_container_name: permissions
   redis_container_name: redis
   postgres_container_name: postgres
