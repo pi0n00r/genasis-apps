@@ -18,6 +18,8 @@ jobs:
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     needs: validate
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     container:
       image: ghcr.io/truenas/apps_validation:slim
@@ -28,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.PAT }}
+          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Add catalog json as a safe directory
         run: |
           /bin/bash -c "PWD=${pwd}; git config --global --add safe.directory $PWD"
@@ -42,9 +44,9 @@ jobs:
         if: env.CHANGES != '0'
         with:
           commit_message: "Publish new changes in catalog [skip ci]"
-          commit_user_name: sonicaj
-          commit_user_email: waqarsonic1@gmail.com
-          commit_author: sonicaj <waqarsonic1@gmail.com>
+          commit_user_name: github-actions[bot]
+          commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           # Without this, the last_updated field will be updated for ALL apps, not just the ones that changed
           skip_fetch: true
       - name: Update catalog
@@ -55,6 +57,6 @@ jobs:
         if: env.CHANGES != '0'
         with:
           commit_message: "Update catalog changes [skip ci]"
-          commit_user_name: sonicaj
-          commit_user_email: waqarsonic1@gmail.com
-          commit_author: sonicaj <waqarsonic1@gmail.com>
+          commit_user_name: github-actions[bot]
+          commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>

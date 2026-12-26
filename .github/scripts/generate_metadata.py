@@ -84,6 +84,26 @@ VAR_NAME_EXCEPTIONS = {
 MEDIA_BASE_URL = "https://media.sys.truenas.net/apps"
 MAINTAINERS = [{"email": "dev@truenas.com", "name": "truenas", "url": "https://www.truenas.com/"}]
 
+GENASIS_NEXTCLOUD34_TRAIN = "genasis-nextcloud34"
+GENASIS_NEXTCLOUD34_MAINTAINERS = [{
+    "email": "131018595+pi0n00r@users.noreply.github.com",
+    "name": "pi0n00r",
+    "url": "https://github.com/pi0n00r",
+}]
+GENASIS_NEXTCLOUD34_SOURCE = (
+    "https://github.com/pi0n00r/genasis-apps/tree/master/"
+    "ix-dev/genasis-nextcloud34/nextcloud"
+)
+
+
+def catalog_identity(train: str, app_name: str):
+    if train == GENASIS_NEXTCLOUD34_TRAIN:
+        if app_name != "nextcloud":
+            raise ValueError(f"Unexpected app in {GENASIS_NEXTCLOUD34_TRAIN}: {app_name}")
+        return GENASIS_NEXTCLOUD34_MAINTAINERS, GENASIS_NEXTCLOUD34_SOURCE
+    return MAINTAINERS, f"https://apps.truenas.com/catalog/{app_name}_{train}/"
+
+
 # The default "apps" user/group, also used by apps that let the user pick the user to run as
 APPS_ID = 568
 
@@ -832,13 +852,19 @@ def update_app(app: App, bump_version: bool, set_date_added: bool, already_bumpe
             app_config["lib_version_hash"] = lib_version_hash
             changed = True
 
-    if app_config.get("maintainers", []) != MAINTAINERS:
-        app_config["maintainers"] = MAINTAINERS
+    maintainers, app_source = catalog_identity(app.train, app.name)
+    if app_config.get("maintainers", []) != maintainers:
+        app_config["maintainers"] = maintainers
         changed = True
 
     sources = set(app_config.get("sources", []))
-    app_source = f"https://apps.truenas.com/catalog/{app.name}_{app.train}/"
-    if app_source not in sources:
+    if app.train == GENASIS_NEXTCLOUD34_TRAIN:
+        sources.discard(f"https://apps.truenas.com/catalog/{app.name}_{app.train}/")
+        updated_sources = sorted(sources | {app_source})
+        if app_config.get("sources", []) != updated_sources:
+            app_config["sources"] = updated_sources
+            changed = True
+    elif app_source not in sources:
         app_config["sources"] = sorted(sources | {app_source})
         changed = True
 
