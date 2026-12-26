@@ -6,6 +6,8 @@
 """The optional Task Processing worker preserves explicit replica capacity."""
 
 from pathlib import Path
+import shutil
+import tempfile
 import unittest
 
 from catalog_templating.render import render_templates
@@ -21,7 +23,12 @@ def render_worker(enabled, replicas=1, ocr=False, additional=None):
     values["nextcloud"]["task_worker"].update(enabled=enabled, replicas=replicas, cpus=1, memory=2048)
     values["nextcloud"]["build"]["tesseract_languages"] = ["eng"] if ocr else []
     values["storage"]["additional_storage"] = additional or []
-    return yaml.safe_load(render_templates(str(APP), values)["docker-compose.yaml"])["services"]
+    with tempfile.TemporaryDirectory() as root:
+        chart = Path(root) / "chart"
+        shutil.copytree(APP, chart)
+        shutil.copytree(APP.parents[2] / "library/2.3.25",
+                        chart / "templates/library/base_v2_3_25", dirs_exist_ok=True)
+        return yaml.safe_load(render_templates(str(chart), values)["docker-compose.yaml"])["services"]
 
 
 class TaskWorkerTest(unittest.TestCase):
