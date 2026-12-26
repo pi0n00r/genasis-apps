@@ -103,6 +103,7 @@ def catalog_identity(train: str, app_name: str):
         return GENASIS_NEXTCLOUD34_MAINTAINERS, GENASIS_NEXTCLOUD34_SOURCE
     return MAINTAINERS, f"https://apps.truenas.com/catalog/{app_name}_{train}/"
 
+
 # The default "apps" user/group, also used by apps that let the user pick the user to run as
 APPS_ID = 568
 
