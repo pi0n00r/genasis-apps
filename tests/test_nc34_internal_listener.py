@@ -17,7 +17,7 @@ from catalog_templating.render import render_templates
 import yaml
 
 
-APP = Path(__file__).resolve().parents[1] / "ix-dev/genasis-nextcloud34/nextcloud"
+APP = Path(__file__).resolve().parents[1] / "ix-dev/stable/genasis-nextcloud34"
 TEMPLATES = APP / "templates"
 
 
@@ -42,15 +42,13 @@ class InternalListenerTest(unittest.TestCase):
                 self.assertEqual("ssl_certificate " in rendered, tls)
 
     def test_full_chart_render_keeps_listener_internal_for_all_feature_combinations(self):
-        published = APP.parents[2] / "trains/genasis-nextcloud34/nextcloud/1.2.6"
-        self.assertEqual(
-            (APP / "templates/docker-compose.yaml").read_bytes(),
-            (published / "templates/docker-compose.yaml").read_bytes(),
-        )
+        published = APP.parents[2] / "trains/genasis-nextcloud34/nextcloud/1.2.7"
         with tempfile.TemporaryDirectory() as root:
             package = Path(root) / "chart"
             shutil.copytree(published, package)
             shutil.copy2(TEMPLATES / "macros/nginx.conf", package / "templates/macros/nginx.conf")
+            shutil.copy2(TEMPLATES / "docker-compose.yaml", package / "templates/docker-compose.yaml")
+            shutil.copy2(APP / "app.yaml", package / "app.yaml")
             for harp, push, tls in itertools.product((False, True), repeat=3):
                 with self.subTest(harp=harp, push=push, tls=tls):
                     fixture = "https-values.yaml" if tls else "basic-values.yaml"

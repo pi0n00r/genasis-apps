@@ -1,0 +1,12 @@
+# geNASis Nextcloud 34
+
+[Nextcloud](https://nextcloud.com/) is a file sharing server that puts the control and security of your own data back into your hands.
+
+This geNASis stable-train package pins Nextcloud 34.0.7 and uses immutable
+container digests. Optional HaRP, notify-push, Talk, recording, Imaginary,
+PostgreSQL, Valkey and Nginx services are managed as one application while
+retaining separate persistent storage and secret inputs.
+
+Select the genasis-nextcloud34 package explicitly in the stable train. It is
+a separate package from Nextcloud; no installation or upgrade may silently
+switch to the Nextcloud 35 package or migrate an older custom-train installation.
