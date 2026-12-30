@@ -14,7 +14,7 @@ switch to the Nextcloud 35 package or migrate an older custom-train installation
 
 The opt-in HaRP provisioning setting starts a chart-owned, digest-pinned
 provisioner that installs missing PHP apps from verified packages and updates
-Context Agent to 2.13.0.1. Existing PHP app versions are preserved and apps selected in the package lock are enabled. It writes a
+Context Agent to 2.13.0.1. Existing PHP app versions are preserved; managed apps that are disabled are enabled. It writes a
 persistent private receipt with pending, qualified or failed state. Check the
 qualified receipt and installed versions after installation. The setting remains
 off by default.

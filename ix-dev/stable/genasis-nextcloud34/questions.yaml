@@ -492,7 +492,7 @@ questions:
                 label: Install missing Nextcloud apps and update Context Agent
                 description: |
                   When selected, install missing PHP apps from verified packages and update
-                  Context Agent to 2.13.0.1. Existing PHP app versions are preserved and apps selected in the package lock are enabled.
+                  Context Agent to 2.13.0.1. Existing PHP app versions are preserved; managed apps that are disabled are enabled.
                   A private app-owned receipt records the result. This setting is off by
                   default; select it explicitly when wanted.
                 schema:

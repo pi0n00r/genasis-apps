@@ -114,7 +114,7 @@ def provision(container, lock_path, xml_path, expected_current=None, repair_runt
     status = occ(container, "status", "--output=json")
     state = json.loads(status)
     require(state.get("installed") is True and state.get("maintenance") is False, "Nextcloud is not online")
-    require(str(state.get("versionstring", "")).startswith("34.0.7"), "Nextcloud is not 34.0.7")
+    require(str(state.get("versionstring", "")).startswith("34."), "Nextcloud is not major version 34")
     occ(container, "app_api:daemon:list")
 
     current = installed_version(container)
