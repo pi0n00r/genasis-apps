@@ -161,8 +161,9 @@ def main():
     own = inspect('container', os.environ['HOSTNAME'])
     labels = own.get('Config', {}).get('Labels') or {}
     project = labels.get('com.docker.compose.project')
-    require(project == 'ix-nextcloud' and labels.get('com.docker.compose.service') == SERVICE,
-            'Provisioner must run in the reviewed nextcloud Compose project')
+    require(isinstance(project, str) and project and
+            labels.get('com.docker.compose.service') == SERVICE,
+            'Provisioner Compose identity is unavailable')
     nextcloud = service(project, 'nextcloud')
     require(nextcloud['State']['Running'], 'Nextcloud is not running')
     languages = [x for x in os.environ.get('OCR_LANGUAGES', '').split(',') if x]
@@ -202,7 +203,7 @@ def main():
                 raise
             outcome = provision_context_agent.provision(
                 nextcloud['Id'], ROOT / 'context-agent.lock.yaml',
-                ROOT / 'context-agent-info.xml', repair_runtime=True)
+                ROOT / 'context-agent-info.xml', repair_runtime=True, project=project)
         verify_image(service(project, 'nextcloud'), languages)
         receipt('qualified', generation, outcome)
         print(json.dumps({'state': 'qualified', 'generation': generation, 'context_agent': outcome}, sort_keys=True))

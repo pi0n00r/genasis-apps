@@ -262,9 +262,6 @@
 
 {# -- HaRP (AppAPI) -- #}
 {% do nc_container.environment.add_env("IX_HARP", values.nextcloud.harp.enabled) %}
-{% if values.nextcloud.harp.auto_provision and values.get("ix_context", {}).get("app_name", "") and values.get("ix_context", {}).get("app_name", "") != "nextcloud" %}
-  {% do tpl.funcs.fail("Automatic NC34 provisioning requires app instance name nextcloud") %}
-{% endif %}
 {% if values.nextcloud.harp.enabled %}
   {% set harp_container = tpl.add_container(values.consts.harp_container_name, "harp_image") %}
   {# Runs as root, DAC_OVERRIDE lets it write to /certs regardless of who owns it #}

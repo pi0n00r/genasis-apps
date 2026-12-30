@@ -13,11 +13,11 @@ a separate package from Nextcloud; no installation or upgrade may silently
 switch to the Nextcloud 35 package or migrate an older custom-train installation.
 
 The opt-in HaRP provisioning setting starts a chart-owned, digest-pinned
-provisioner for six locked PHP apps and Context Agent 2.13.0.1. It writes a
+provisioner that installs missing PHP apps from verified packages and updates
+Context Agent to 2.13.0.1. Existing PHP app versions are preserved. It writes a
 persistent private receipt with pending, qualified or failed state. Check the
-qualified receipt and exact versions after installation; a running container
-stack alone does not establish completion. The setting requires the application
-instance name nextcloud and remains off by default for existing installations.
+qualified receipt and installed versions after installation. The setting remains
+off by default.
 Migrating an existing custom Nextcloud app requires a reviewed backup and
 conversion procedure that preserves its worker capacity, storage, database
 and running sidecars.

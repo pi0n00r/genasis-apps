@@ -28,7 +28,7 @@ class ProvisionerTests(unittest.TestCase):
         own = {
             "Config": {
                 "Labels": {
-                    "com.docker.compose.project": "ix-nextcloud",
+                    "com.docker.compose.project": "ix-nc-test",
                     "com.docker.compose.service": provisioner.SERVICE}}}
         nc = {
             "Id": "a" * 64,

@@ -489,12 +489,12 @@ questions:
                   type: boolean
                   default: false
               - variable: auto_provision
-                label: Provision locked Nextcloud apps and Context Agent
+                label: Install missing Nextcloud apps and update Context Agent
                 description: |
-                  On first start, install the six locked PHP apps and Context Agent 2.13.0.1.
-                  The app instance must be named nextcloud. A private app-owned receipt records
-                  the result. Leave this disabled when upgrading an existing installation
-                  unless you explicitly want this provisioning action.
+                  When selected, install missing PHP apps from verified packages and update
+                  Context Agent to 2.13.0.1. Existing PHP app versions are preserved.
+                  A private app-owned receipt records the result. This setting is off by
+                  default; select it explicitly when wanted.
                 schema:
                   type: boolean
                   default: false

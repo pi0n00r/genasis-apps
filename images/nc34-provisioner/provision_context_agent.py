@@ -74,7 +74,7 @@ def verify_runtime_image(entry):
     verify_image_digest(entry, state[1])
 
 
-def repair_stale_network(entry):
+def repair_stale_network(entry, project):
     state = command("docker", "inspect", "--format", "{{.State.Running}} {{.Image}}", "nc_app_context_agent").split()
     require(len(state) == 2 and state[0] == "false", "Network repair requires a stopped Context Agent container")
     verify_image_digest(entry, state[1])
@@ -83,9 +83,14 @@ def repair_stale_network(entry):
     network_name, attachment = next(iter(existing.items()))
     require(network_name.startswith("ix-internal-app-name-") and network_name.endswith("-harp-net"), "Context Agent is not on the reviewed HaRP network")
     require(isinstance(attachment, dict) and isinstance(attachment.get("NetworkID"), str), "Context Agent network ID is unavailable")
-    harp_state = command("docker", "inspect", "--format", "{{.State.Running}}", "ix-nextcloud-harp-1").strip()
+    require(isinstance(project, str) and project, "Compose project is required for network repair")
+    harp_ids = command("docker", "ps", "-a", "--filter", f"label=com.docker.compose.project={project}",
+                       "--filter", "label=com.docker.compose.service=harp", "--format", "{{.ID}}").splitlines()
+    require(len(harp_ids) == 1, "HaRP Compose identity is ambiguous")
+    harp_id = harp_ids[0]
+    harp_state = command("docker", "inspect", "--format", "{{.State.Running}}", harp_id).strip()
     require(harp_state == "true", "HaRP container is not running")
-    harp_networks = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", "ix-nextcloud-harp-1"))
+    harp_networks = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", harp_id))
     require(isinstance(harp_networks, dict) and network_name in harp_networks, "HaRP network identity changed")
     current_id = command("docker", "network", "inspect", network_name, "--format", "{{.Id}}").strip()
     require(current_id and harp_networks[network_name].get("NetworkID") == current_id, "HaRP network readback differs")
@@ -104,7 +109,7 @@ def repair_stale_network(entry):
     require(False, "Context Agent did not become healthy after network repair")
 
 
-def provision(container, lock_path, xml_path, expected_current=None, repair_runtime=False):
+def provision(container, lock_path, xml_path, expected_current=None, repair_runtime=False, project=None):
     entry = verify_lock(lock_path, xml_path)
     status = occ(container, "status", "--output=json")
     state = json.loads(status)
@@ -115,7 +120,7 @@ def provision(container, lock_path, xml_path, expected_current=None, repair_runt
     current = installed_version(container)
     if repair_runtime:
         require(current == (entry["version"], "enabled"), "Network repair requires the exact enabled Context Agent version")
-        repair_stale_network(entry)
+        repair_stale_network(entry, project)
         return "repaired-current"
     if current is not None:
         version, enabled = current
@@ -150,8 +155,9 @@ def main():
     parser.add_argument("--info-xml", required=True, type=Path)
     parser.add_argument("--expected-current")
     parser.add_argument("--repair-runtime", action="store_true")
+    parser.add_argument("--project")
     arguments = parser.parse_args()
-    print(provision(arguments.container, arguments.lock, arguments.info_xml, arguments.expected_current, arguments.repair_runtime))
+    print(provision(arguments.container, arguments.lock, arguments.info_xml, arguments.expected_current, arguments.repair_runtime, arguments.project))
 
 
 if __name__ == "__main__":
