@@ -136,6 +136,7 @@ network:
   certificate_id:
 
 ix_volumes:
+  provisioner-state: /mnt/data/test/provisioner-state
   talk-recording-data: /opt/tests/mnt/talk-recording-data
   harp-certs: /opt/tests/mnt/harp-certs
   postgres_data: /mnt/data/test/postgres_data

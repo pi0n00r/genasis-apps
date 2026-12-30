@@ -1,4 +1,5 @@
 import json
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -15,16 +16,45 @@ class ProvisionerTests(unittest.TestCase):
     def test_readiness_precedes_appapi_install(self):
         nc = {"Id": "a" * 64, "State": {"Running": True, "Health": {"Status": "healthy"}}}
         harp = {"State": {"Running": True, "Health": {"Status": "healthy"}}}
-        with patch.object(provisioner, "service", side_effect=lambda _, name: nc if name == "nextcloud" else harp), patch.object(provisioner.provision_apps, "run_occ", return_value=json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})) as occ:
-            provisioner.ready("ix-nextcloud", nc["Id"])
+        status = {"installed": True, "maintenance": False, "versionstring": "34.0.7"}
+        with patch.object(provisioner, "service",
+                          side_effect=lambda _, name: nc if name == "nextcloud" else harp):
+            with patch.object(provisioner.provision_apps, "run_occ",
+                              return_value=json.dumps(status)) as occ:
+                provisioner.ready("ix-nextcloud", nc["Id"])
         occ.assert_called_once_with(nc["Id"], "status", "--output=json")
 
     def test_install_once_then_verify_on_same_image_generation(self):
-        own = {"Config": {"Labels": {"com.docker.compose.project": "ix-nextcloud", "com.docker.compose.service": provisioner.SERVICE}}}
-        nc = {"Id": "a" * 64, "Image": "sha256:" + "b" * 64, "Config": {"Image": provisioner.BASE}, "State": {"Running": True}}
+        own = {
+            "Config": {
+                "Labels": {
+                    "com.docker.compose.project": "ix-nextcloud",
+                    "com.docker.compose.service": provisioner.SERVICE}}}
+        nc = {
+            "Id": "a" * 64,
+            "Image": "sha256:" + "b" * 64,
+            "Config": {
+                "Image": provisioner.BASE},
+            "State": {
+                "Running": True}}
         with TemporaryDirectory() as directory:
             state = Path(directory) / "receipt.json"
-            with patch.object(provisioner, "STATE", state), patch.object(provisioner, "ROOT", Path(__file__).parent), patch.dict(provisioner.os.environ, {"HOSTNAME": "self", "OCR_LANGUAGES": ""}), patch.object(provisioner, "inspect", return_value=own), patch.object(provisioner, "service", return_value=nc), patch.object(provisioner, "verify_image"), patch.object(provisioner, "verify_mounts"), patch.object(provisioner, "ready"), patch.object(provisioner.provision_apps, "provision") as apps, patch.object(provisioner.provision_context_agent, "provision", return_value="installed") as context, patch.object(provisioner.provision_context_agent, "installed_version", return_value=("2.13.0.1", "enabled")):
+            with ExitStack() as stack:
+                stack.enter_context(patch.object(provisioner, "STATE", state))
+                stack.enter_context(patch.object(provisioner, "ROOT", Path(__file__).parent))
+                stack.enter_context(patch.dict(provisioner.os.environ,
+                                               {"HOSTNAME": "self", "OCR_LANGUAGES": ""}))
+                stack.enter_context(patch.object(provisioner, "inspect", return_value=own))
+                stack.enter_context(patch.object(provisioner, "service", return_value=nc))
+                stack.enter_context(patch.object(provisioner, "verify_image"))
+                stack.enter_context(patch.object(provisioner, "verify_mounts"))
+                stack.enter_context(patch.object(provisioner, "ready"))
+                apps = stack.enter_context(patch.object(provisioner.provision_apps, "provision"))
+                context = stack.enter_context(patch.object(
+                    provisioner.provision_context_agent, "provision", return_value="installed"))
+                stack.enter_context(patch.object(
+                    provisioner.provision_context_agent, "installed_version",
+                    return_value=("2.13.0.1", "enabled")))
                 provisioner.main()
                 self.assertEqual(json.loads(state.read_text())["state"], "qualified")
                 self.assertTrue(apps.call_args.kwargs["install_absent"])

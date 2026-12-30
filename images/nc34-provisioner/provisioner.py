@@ -18,7 +18,11 @@ ROOT = Path('/opt/nc34')
 STATE = Path('/state/reconciliation.json')
 HTML_APPS = Path('/nc-html/custom_apps')
 SERVICE = 'nc34-provisioner'
-BASE = 'ghcr.io/pi0n00r/genasis-nextcloud34-common:34.0.7-5eef1caad232b54db02991e80ada3881549f9b00@sha256:5e1f3d4f8b4a94e3c1af4a8496c6050af7d9d648955fb86c4088e5cfbcba72e7'
+BASE = (
+    'ghcr.io/pi0n00r/genasis-nextcloud34-common:'
+    '34.0.7-5eef1caad232b54db02991e80ada3881549f9b00'
+    '@sha256:5e1f3d4f8b4a94e3c1af4a8496c6050af7d9d648955fb86c4088e5cfbcba72e7'
+)
 
 
 def require(condition, message):
@@ -70,10 +74,15 @@ def verify_image(container, languages):
         require(configured == BASE and image_id == base['Id'], 'Nextcloud base image mismatch')
         return
     require(all(re.fullmatch(r'[A-Za-z0-9_-]{3,7}', x) for x in languages), 'Invalid OCR language')
-    lines = [f'FROM {BASE}', "RUN apt-get update -o APT::Update::Error-Mode=any || { echo 'Failed to update apt cache. Exiting...'; exit 1; }"]
+    lines = [
+        f'FROM {BASE}',
+        ("RUN apt-get update -o APT::Update::Error-Mode=any || "
+         "{ echo 'Failed to update apt cache. Exiting...'; exit 1; }")]
     for lang in languages:
         package = 'tesseract-ocr-' + lang.replace('_', '-')
-        lines.append(f"RUN apt-get install -y --no-install-recommends {package} || {{ echo 'Failed to install [{package}]. Exiting...'; exit 1; }}")
+        lines.append(
+            f"RUN apt-get install -y --no-install-recommends {package} || "
+            f"{{ echo 'Failed to install [{package}]. Exiting...'; exit 1; }}")
     dockerfile_sha = hashlib.sha256(('\n'.join(lines) + '\n').encode()).hexdigest()
     tag = 'ix-' + BASE.split('@', 1)[0] + '_' + dockerfile_sha
     child = inspect('image', tag)
@@ -115,10 +124,13 @@ def receipt(state, generation, detail=None):
             os.fsync(stream.fileno())
         os.replace(temporary, STATE)
         fd = os.open(STATE.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try: os.fsync(fd)
-        finally: os.close(fd)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
     finally:
-        if temporary is not None: temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def ready(project, container_id):
@@ -128,11 +140,15 @@ def ready(project, container_id):
         harp = service(project, 'harp')
         require(nextcloud['Id'] == container_id and nextcloud['State']['Running'], 'Nextcloud container changed')
         require(harp['State']['Running'], 'HaRP stopped during provisioning')
-        if nextcloud['State'].get('Health', {}).get('Status') == 'healthy' and harp['State'].get('Health', {}).get('Status') == 'healthy':
+        if nextcloud['State'].get(
+                'Health',
+                {}).get('Status') == 'healthy' and harp['State'].get(
+                'Health',
+                {}).get('Status') == 'healthy':
             try:
                 status = json.loads(provision_apps.run_occ(container_id, 'status', '--output=json'))
                 if (status.get('installed') is True and status.get('maintenance') is False and
-                    str(status.get('versionstring', '')).startswith('34.0.7')):
+                        str(status.get('versionstring', '')).startswith('34.0.7')):
                     return
             except (RuntimeError, ValueError):
                 pass
@@ -155,7 +171,13 @@ def main():
     generation_input = {'project': project, 'chart_version': '1.2.9',
                         'configured_image': nextcloud['Config']['Image'],
                         'image_id': nextcloud['Image'], 'files': verify_files()['files']}
-    generation = hashlib.sha256(json.dumps(generation_input, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    generation = hashlib.sha256(
+        json.dumps(
+            generation_input,
+            sort_keys=True,
+            separators=(
+                ',',
+                ':')).encode()).hexdigest()
     previous = json.loads(STATE.read_text()) if STATE.is_file() else None
     if previous is not None:
         require(previous.get('schema') == 1 and previous.get('generation') == generation,
@@ -164,17 +186,35 @@ def main():
     try:
         ready(project, nextcloud['Id'])
         if previous is None:
-            provision_apps.provision(ROOT / 'app-packages.lock.yaml', HTML_APPS, Path('/state/cache'), nextcloud['Id'], install_absent=True)
-            outcome = provision_context_agent.provision(nextcloud['Id'], ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml')
+            provision_apps.provision(
+                ROOT / 'app-packages.lock.yaml',
+                HTML_APPS,
+                Path('/state/cache'),
+                nextcloud['Id'],
+                install_absent=True)
+            outcome = provision_context_agent.provision(
+                nextcloud['Id'],
+                ROOT / 'context-agent.lock.yaml',
+                ROOT / 'context-agent-info.xml')
         else:
-            provision_apps.provision(ROOT / 'app-packages.lock.yaml', HTML_APPS, Path('/state/cache'), nextcloud['Id'], install_absent=False)
+            provision_apps.provision(
+                ROOT / 'app-packages.lock.yaml',
+                HTML_APPS,
+                Path('/state/cache'),
+                nextcloud['Id'],
+                install_absent=False)
             current = provision_context_agent.installed_version(nextcloud['Id'])
             if current != ('2.13.0.1', 'enabled'):
                 raise RuntimeError('Existing Context Agent version differs; explicit operator recovery required')
             try:
-                outcome = provision_context_agent.provision(nextcloud['Id'], ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml')
+                outcome = provision_context_agent.provision(
+                    nextcloud['Id'], ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml')
             except RuntimeError:
-                outcome = provision_context_agent.provision(nextcloud['Id'], ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml', repair_runtime=True)
+                outcome = provision_context_agent.provision(
+                    nextcloud['Id'],
+                    ROOT / 'context-agent.lock.yaml',
+                    ROOT / 'context-agent-info.xml',
+                    repair_runtime=True)
         verify_image(service(project, 'nextcloud'), languages)
         receipt('qualified', generation, outcome)
         print(json.dumps({'state': 'qualified', 'generation': generation, 'context_agent': outcome}, sort_keys=True))
