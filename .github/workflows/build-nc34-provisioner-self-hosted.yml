@@ -1,0 +1,32 @@
+name: Build Nextcloud catalog provisioner on temporary Linux runner
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Exact reviewed source commit
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64, nc34-temporary-builder]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_commit }}
+      - name: Build and publish exact source
+        env:
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          auth_file="$(mktemp "$RUNNER_TEMP/nc34-auth.XXXXXX")"
+          trap 'rm -f "$auth_file"' EXIT
+          printf '%s' "$GHCR_TOKEN" | buildah --root $RUNNER_TEMP/nc34-storage --runroot $RUNNER_TEMP/nc34-run --storage-driver vfs login --authfile "$auth_file" --username "$GITHUB_ACTOR" --password-stdin ghcr.io >/dev/null
+          image="ghcr.io/pi0n00r/genasis-nextcloud34-provisioner:source-$SOURCE_COMMIT"
+          buildah --root $RUNNER_TEMP/nc34-storage --runroot $RUNNER_TEMP/nc34-run --storage-driver vfs bud --isolation chroot --format oci -t "$image" images/nc34-provisioner
+          buildah --root $RUNNER_TEMP/nc34-storage --runroot $RUNNER_TEMP/nc34-run --storage-driver vfs push --authfile "$auth_file" --digestfile "$RUNNER_TEMP/nc34-image-digest" "$image" "docker://$image"
+          cat "$RUNNER_TEMP/nc34-image-digest"
