@@ -304,7 +304,7 @@
     {% do provisioner.healthcheck.disable() %}
     {% do provisioner.add_docker_socket() %}
     {% do provisioner.add_storage("/nc-html", values.storage.html) %}
-    {% do provisioner.add_storage("/state", {"type": "ix_volume", "ix_volume_config": {"dataset_name": values.nextcloud.harp.provisioner_state, "create_host_path": true}}) %}
+    {% do provisioner.add_storage("/state", {"type": "ix_volume", "ix_volume_config": {"dataset_name": "provisioner-state", "create_host_path": true}}) %}
     {% do provisioner.add_storage("/tmp", {"type": "tmpfs"}) %}
     {% do provisioner.environment.add_env("PYTHONDONTWRITEBYTECODE", "1") %}
     {% do provisioner.environment.add_env("OCR_LANGUAGES", values.nextcloud.build.tesseract_languages | join(",")) %}
