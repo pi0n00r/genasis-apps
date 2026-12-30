@@ -95,6 +95,10 @@ def verify_mounts(own, nextcloud):
     sockets = [m for m in own.get('Mounts', []) if m.get('Destination') == '/var/run/docker.sock']
     require(len(sockets) == 1 and sockets[0].get('Source') == '/var/run/docker.sock',
             'Docker socket mount changed')
+    state_mounts = [m for m in own.get('Mounts', []) if m.get('Destination') == '/state']
+    require(len(state_mounts) == 1 and state_mounts[0].get('Type') == 'bind' and
+            state_mounts[0].get('RW') is True and state_mounts[0].get('Source') != html_source(own, '/nc-html'),
+            'Private reconciliation state mount changed')
 
 
 def receipt(state, generation, detail=None):
@@ -160,10 +164,10 @@ def main():
     try:
         ready(project, nextcloud['Id'])
         if previous is None:
-            provision_apps.provision(ROOT / 'app-packages.lock.yaml', HTML_APPS, Path('/cache'), nextcloud['Id'], install_absent=True)
+            provision_apps.provision(ROOT / 'app-packages.lock.yaml', HTML_APPS, Path('/state/cache'), nextcloud['Id'], install_absent=True)
             outcome = provision_context_agent.provision(nextcloud['Id'], ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml')
         else:
-            provision_apps.provision(ROOT / 'app-packages.lock.yaml', HTML_APPS, Path('/cache'), nextcloud['Id'], install_absent=False)
+            provision_apps.provision(ROOT / 'app-packages.lock.yaml', HTML_APPS, Path('/state/cache'), nextcloud['Id'], install_absent=False)
             current = provision_context_agent.installed_version(nextcloud['Id'])
             if current != ('2.13.0.1', 'enabled'):
                 raise RuntimeError('Existing Context Agent version differs; explicit operator recovery required')
