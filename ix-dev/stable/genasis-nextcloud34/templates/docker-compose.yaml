@@ -301,6 +301,7 @@
     {% set provisioner = tpl.add_container("nc34-provisioner", "provisioner_image") %}
     {% do provisioner.set_user(0, 0) %}
     {% do provisioner.set_read_only(true) %}
+    {% do provisioner.healthcheck.disable() %}
     {% do provisioner.add_docker_socket() %}
     {% do provisioner.add_storage("/nc-html", values.storage.html) %}
     {% do provisioner.add_storage("/state", {"type": "ix_volume", "ix_volume_config": {"dataset_name": "provisioner-state"}}) %}
