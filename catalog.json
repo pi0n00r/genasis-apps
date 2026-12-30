@@ -633,7 +633,7 @@
             "risks": []
         },
         "genasis-nextcloud34": {
-            "app_readme": "<h1>geNASis Nextcloud 34</h1> <p><a href=\"https://nextcloud.com/\">Nextcloud</a> is a file sharing server that puts the control and security of your own data back into your hands.</p> <p>This geNASis stable-train package pins Nextcloud 34.0.7 and uses immutable container digests. Optional HaRP, notify-push, Talk, recording, Imaginary, PostgreSQL, Valkey and Nginx services are managed as one application while retaining separate persistent storage and secret inputs. Nextcloud core Task Processing workers are optional, with explicit replica and per-replica limits.</p> <p>Select the genasis-nextcloud34 package explicitly in the stable train. It is a separate package from Nextcloud; no installation or upgrade may silently switch to the Nextcloud 35 package or migrate an older custom-train installation.</p> <p>The opt-in HaRP provisioning setting starts a chart-owned, digest-pinned provisioner for six locked PHP apps and Context Agent 2.13.0.1. It writes a persistent private receipt with pending, qualified or failed state. Check the qualified receipt and exact versions after installation; a running container stack alone does not establish completion. The setting requires the application instance name nextcloud and remains off by default for existing installations. Migrating an existing custom Nextcloud app requires a reviewed backup and conversion procedure that preserves its worker capacity, storage, database and running sidecars.</p>",
+            "app_readme": "<h1>geNASis Nextcloud 34</h1> <p><a href=\"https://nextcloud.com/\">Nextcloud</a> is a file sharing server that puts the control and security of your own data back into your hands.</p> <p>This geNASis stable-train package pins Nextcloud 34.0.7 and uses immutable container digests. Optional HaRP, notify-push, Talk, recording, Imaginary, PostgreSQL, Valkey and Nginx services are managed as one application while retaining separate persistent storage and secret inputs. Nextcloud core Task Processing workers are optional, with explicit replica and per-replica limits.</p> <p>Select the genasis-nextcloud34 package explicitly in the stable train. It is a separate package from Nextcloud; no installation or upgrade may silently switch to the Nextcloud 35 package or migrate an older custom-train installation.</p> <p>The opt-in HaRP provisioning setting starts a chart-owned, digest-pinned provisioner that installs missing PHP apps selected in its <a href=\"https://github.com/pi0n00r/genasis-apps/blob/master/images/nc34-provisioner/app-packages.lock.yaml\">package lock</a> from verified packages. It installs Context Agent when absent, updates older versions to 2.13.0.1, and preserves newer versions. Existing PHP app versions are preserved; managed apps that are disabled are enabled. It writes a persistent private receipt with pending, qualified or failed state. Check the qualified receipt and installed versions after installation. The setting remains off by default. Migrating an existing custom Nextcloud app requires a reviewed backup and conversion procedure that preserves its worker capacity, storage, database and running sidecars.</p>",
             "categories": [
                 "productivity"
             ],
@@ -642,10 +642,10 @@
             "healthy_error": null,
             "home": "https://nextcloud.com/",
             "location": "/__w/genasis-apps/genasis-apps/trains/stable/genasis-nextcloud34",
-            "latest_version": "1.2.9",
+            "latest_version": "1.2.10",
             "latest_app_version": "34.0.7",
-            "latest_human_version": "34.0.7_1.2.9",
-            "last_update": "2026-12-30 13:16:44",
+            "latest_human_version": "34.0.7_1.2.10",
+            "last_update": "2026-12-30 20:38:07",
             "name": "genasis-nextcloud34",
             "recommended": false,
             "title": "geNASis Nextcloud 34",
