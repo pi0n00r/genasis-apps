@@ -4,7 +4,7 @@ images:
     tag: "34.0.7-5eef1caad232b54db02991e80ada3881549f9b00@sha256:5e1f3d4f8b4a94e3c1af4a8496c6050af7d9d648955fb86c4088e5cfbcba72e7"
   provisioner_image:
     repository: ghcr.io/pi0n00r/genasis-nextcloud34-provisioner
-    tag: "source-53b3a0b540a56a01993b36e07a518d02a546ef75@sha256:366680e7da4d98eba2ef443978fd4454bc0ee1f379ef447949778b93c7386efa"
+    tag: "source-a92885bcb44474f3a1c9e7e003115bf6b2ce5418@sha256:784892a6828c4df916206ff19e6fe4038dc4ce27a883ef6f36fca58c0ce304d5"
   container_utils_image:
     repository: ghcr.io/truenas/containers/container-utils
     tag: "1.1.2@sha256:6ddfdc314af9d18cfacb836ad266ef0ed91fecaa3686b20be72e464972860c08"
