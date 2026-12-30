@@ -23,6 +23,7 @@ class ContextAgentRetryTests(unittest.TestCase):
     def test_disabled_current_version_recovers_after_health_check(self):
         states = iter([("2.13.0.1", "disabled"), ("2.13.0.1", "enabled")])
         calls = []
+
         def occ(_container, *args):
             calls.append(args)
             if args[0] == "status":
@@ -46,11 +47,13 @@ class ContextAgentRetryTests(unittest.TestCase):
             ("2.13.0.1", "enabled"),
         ])
         calls = []
+
         def occ(_container, *args):
             calls.append(args)
             if args[0] == "status":
                 return json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})
             return ""
+
         def command(*args):
             if args[:4] == ("docker", "exec", "-i", "nc") and "sha256sum" in args:
                 return "abc  /tmp/genasis-context-agent-info.xml"
@@ -63,7 +66,7 @@ class ContextAgentRetryTests(unittest.TestCase):
              patch.object(context, "verify_runtime_image") as image, \
              patch.object(context, "verify_runtime_health") as health:
             result = context.provision("nc", Path("lock"), Path("xml"),
-                                     expected_current="2.13.0")
+                                       expected_current="2.13.0")
         self.assertEqual(result, "updated")
         image.assert_called_once()
         health.assert_called_once()
@@ -118,11 +121,13 @@ class ContextAgentRetryTests(unittest.TestCase):
         versions = iter([("2.13.0.1", "disabled"), None,
                          ("2.13.0.1", "enabled"), ("2.13.0.1", "enabled")])
         calls = []
+
         def occ(_container, *args):
             calls.append(args)
             if args[0] == "status":
                 return json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})
             return ""
+
         def command(*args):
             if "sha256sum" in args:
                 return "abc  /tmp/genasis-context-agent-info.xml"
@@ -131,12 +136,14 @@ class ContextAgentRetryTests(unittest.TestCase):
              patch.object(context, "occ", side_effect=occ), \
              patch.object(context, "installed_version", side_effect=lambda _container: next(versions)), \
              patch.object(context, "command", side_effect=command), \
-             patch.object(context, "verify_runtime_image", side_effect=[RuntimeError("Command failed: docker inspect: No such container"), None]), \
+             patch.object(context, "verify_runtime_image",
+                          side_effect=[RuntimeError("docker inspect: No such container"), None]), \
              patch.object(context, "verify_runtime_health"):
             result = context.provision("nc", Path("lock"), Path("xml"), project="ix-nextcloud")
         self.assertEqual(result, "recovered-current")
         self.assertIn(("app_api:app:unregister", "context_agent", "--force"), calls)
-        self.assertIn(("app_api:app:register", "context_agent", "--info-xml", context.CONTAINER_PATH, "--wait-finish"), calls)
+        register = ("app_api:app:register", "context_agent", "--info-xml", context.CONTAINER_PATH, "--wait-finish")
+        self.assertIn(register, calls)
 
     def test_starting_health_waits_until_healthy(self):
         states = iter(["true starting", "true healthy"])
@@ -155,6 +162,7 @@ class ContextAgentRetryTests(unittest.TestCase):
     def test_named_instance_stale_network_repair(self):
         name = "ix-internal-nc-test-nc-harp-net"
         started = False
+
         def command(*args):
             nonlocal started
             if args[:3] == ("docker", "inspect", "--format"):

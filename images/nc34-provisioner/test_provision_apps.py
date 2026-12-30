@@ -10,6 +10,7 @@ import provision_apps
 
 class ExistingAppTests(unittest.TestCase):
     managed = ("assistant", "calendar", "calendar_dashboard", "deck", "notify_push", "bridgette", "seventh_app")
+
     def test_package_lock_accepts_new_managed_app_without_code_list(self):
         source = Path(__file__).parent / "app-packages.lock.yaml"
         lock = yaml.safe_load(source.read_text())
@@ -40,7 +41,8 @@ class ExistingAppTests(unittest.TestCase):
                 if arguments[0] == "app:enable":
                     enabled[arguments[1]] = "1.0"
                     return ""
-                return json.dumps({"enabled": enabled, "disabled": {} if "assistant" in enabled else {"assistant": "1.0"}})
+                disabled = {} if "assistant" in enabled else {"assistant": "1.0"}
+                return json.dumps({"enabled": enabled, "disabled": disabled})
             with patch.object(provision_apps, "load_lock", return_value=lock), \
                  patch.object(provision_apps, "require_nextcloud_34"), \
                  patch.object(provision_apps, "require_bundled_app"), \
