@@ -1,32 +1,27 @@
-name: Build Nextcloud catalog provisioner
+name: Build Nextcloud catalog provisioner on temporary Linux runner
 on:
-  push:
-    branches:
-      - oc/nc34-catalog-provisioner-129
-    paths:
-      - images/nc34-provisioner/**
-      - .github/workflows/build-nc34-provisioner.yml
   workflow_dispatch:
 permissions:
   contents: read
   packages: write
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, nc34-temporary-builder]
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: ./images/nc34-provisioner
-          file: ./images/nc34-provisioner/Dockerfile
-          platforms: linux/amd64
-          push: true
-          tags: ghcr.io/pi0n00r/genasis-nextcloud34-provisioner:source-${{ github.sha }}
-          provenance: true
-          sbom: true
+          ref: 04cc34c619dd1c692aef25ea0469f79638b7a21c
+      - name: Build and publish exact source
+        env:
+          SOURCE_COMMIT: 04cc34c619dd1c692aef25ea0469f79638b7a21c
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          auth_file="$(mktemp "$RUNNER_TEMP/nc34-auth.XXXXXX")"
+          trap 'rm -f "$auth_file"' EXIT
+          printf '%s' "$GHCR_TOKEN" | buildah --root $RUNNER_TEMP/nc34-storage --runroot $RUNNER_TEMP/nc34-run --storage-driver vfs login --authfile "$auth_file" --username "$GITHUB_ACTOR" --password-stdin ghcr.io >/dev/null
+          image="ghcr.io/pi0n00r/genasis-nextcloud34-provisioner:source-$SOURCE_COMMIT"
+          buildah --root $RUNNER_TEMP/nc34-storage --runroot $RUNNER_TEMP/nc34-run --storage-driver vfs bud --isolation chroot --format oci -t "$image" images/nc34-provisioner
+          buildah --root $RUNNER_TEMP/nc34-storage --runroot $RUNNER_TEMP/nc34-run --storage-driver vfs push --authfile "$auth_file" --digestfile "$RUNNER_TEMP/nc34-image-digest" "$image" "docker://$image"
+          cat "$RUNNER_TEMP/nc34-image-digest"
