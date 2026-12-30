@@ -148,7 +148,7 @@ def ready(project, container_id):
             try:
                 status = json.loads(provision_apps.run_occ(container_id, 'status', '--output=json'))
                 if (status.get('installed') is True and status.get('maintenance') is False and
-                        str(status.get('versionstring', '')).startswith('34.0.7')):
+                        str(status.get('versionstring', '')).startswith('34.')):
                     return
             except (RuntimeError, ValueError):
                 pass

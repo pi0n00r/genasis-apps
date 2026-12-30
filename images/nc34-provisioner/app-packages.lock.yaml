@@ -3,30 +3,40 @@ bundled_apps:
   app_api: 34.0.0
 apps:
   assistant:
+    provision: true
+    provision: true
     version: 3.5.3
     url: https://github.com/nextcloud-releases/assistant/releases/download/v3.5.3/assistant-v3.5.3.tar.gz
     sha256: 07484934f7d4aa97591bb1b7916b9ea91da67788946ce5b0a516a6c611127c4a
     nextcloud_min: 33
     nextcloud_max: 34
   calendar:
+    provision: true
+    provision: true
     version: 6.7.2
     url: https://github.com/nextcloud-releases/calendar/releases/download/v6.7.2/calendar-v6.7.2.tar.gz
     sha256: 8981692ca06d9afd3111f3e0c5aad8344a32632102f902d260040cdb7de0567b
     nextcloud_min: 34
     nextcloud_max: 35
   calendar_dashboard:
+    provision: true
+    provision: true
     version: 0.1.0
     url: https://github.com/pi0n00r/calendar-dashboard/releases/download/v0.1.0/calendar_dashboard-v0.1.0.tar.gz
     sha256: 980ca082ba0cad8f53842f48d3000f9d23b2d433a1d574c0bc2aaedad97fbdd3
     nextcloud_min: 34
     nextcloud_max: 35
   deck:
+    provision: true
+    provision: true
     version: 1.18.7
     url: https://github.com/nextcloud-releases/deck/releases/download/v1.18.7/deck-v1.18.7.tar.gz
     sha256: be112594291801a5d62d35fde2ecb779a9128c16cd5825f7c82bd6cb39587bb8
     nextcloud_min: 34
     nextcloud_max: 34
   notify_push:
+    provision: true
+    provision: true
     version: 1.5.1
     url: https://github.com/nextcloud-releases/notify_push/releases/download/v1.5.1/notify_push-v1.5.1.tar.gz
     sha256: 0208e05578bb83cdfc0bc1e8e5004345c13be278d164d1873dee7f2cd75b2eb8
@@ -34,6 +44,8 @@ apps:
     nextcloud_max: 35
     daemon_image: ghcr.io/truenas/containers/nextcloud-notify-push:1.5.1-638770d3@sha256:e83fcaf20a13fa7035330a1c5d71a5b9ea8e5bb513151a29b2922a08ccc1f68c
   bridgette:
+    provision: true
+    provision: true
     version: 0.5.3
     url: https://github.com/pi0n00r/bridgette-app/releases/download/v0.5.3/bridgette-0.5.3.tar.gz
     sha256: c5662710af5cd8c13492b96737230c4262fab1554bc5b73d954e3488ae30f48f
