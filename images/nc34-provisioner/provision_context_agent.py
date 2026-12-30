@@ -84,8 +84,13 @@ def is_newer_version(current, desired):
 
 
 def verify_runtime_health():
-    state = command("docker", "inspect", "--format", "{{.State.Running}} {{.State.Health.Status}}", "nc_app_context_agent").split()
-    require(state == ["true", "healthy"], "Context Agent container is not running and healthy")
+    for _ in range(30):
+        state = command("docker", "inspect", "--format", "{{.State.Running}} {{.State.Health.Status}}", "nc_app_context_agent").split()
+        if state == ["true", "healthy"]:
+            return
+        require(state == ["true", "starting"], "Context Agent container is not running and healthy")
+        time.sleep(2)
+    raise RuntimeError("Context Agent did not become healthy")
 
 
 def verify_runtime_image(entry):
@@ -143,30 +148,47 @@ def provision(container, lock_path, xml_path, expected_current=None, repair_runt
         require(current == (entry["version"], "enabled"), "Network repair requires the exact enabled Context Agent version")
         repair_stale_network(entry, project)
         return "repaired-current"
+    re_register = False
     if current is not None:
         version, enabled = current
         if version == entry["version"]:
             try:
                 verify_runtime_image(entry)
             except RuntimeError as error:
-                if "container is not running" not in str(error):
-                    raise
-                require(isinstance(project, str) and project, "Context Agent runtime recovery needs the Compose project")
-                repair_stale_network(entry, project)
-            verify_runtime_health()
-            if enabled == "disabled":
-                occ(container, "app_api:app:enable", APP_ID)
-                require(installed_version(container) == (entry["version"], "enabled"), "Context Agent did not re-enable")
-                return "recovered-current"
-            return "already-current"
-        newer = is_newer_version(version, entry["version"])
-        if newer is not False:
-            verify_runtime_health()
-            if enabled == "disabled":
-                occ(container, "app_api:app:enable", APP_ID)
-                require(installed_version(container) == (version, "enabled"), "Existing Context Agent did not re-enable")
-            return "preserved-newer" if newer else "preserved-uncomparable"
-        require(expected_current == version, "Context Agent upgrade requires the observed current version")
+                recovered = False
+                if "container is not running" in str(error) and isinstance(project, str) and project:
+                    try:
+                        repair_stale_network(entry, project)
+                        recovered = True
+                    except RuntimeError:
+                        if enabled != "disabled":
+                            raise
+                if not recovered:
+                    if enabled != "disabled":
+                        raise
+                    # AppAPI update skips an unchanged version. A disabled
+                    # registration with a missing or wrong-image container is
+                    # removed without deleting its data, then re-registered.
+                    occ(container, "app_api:app:unregister", APP_ID, "--force")
+                    require(installed_version(container) is None, "Context Agent registration remained after removal")
+                    current = None
+                    re_register = True
+            if not re_register:
+                verify_runtime_health()
+                if enabled == "disabled":
+                    occ(container, "app_api:app:enable", APP_ID)
+                    require(installed_version(container) == (entry["version"], "enabled"), "Context Agent did not re-enable")
+                    return "recovered-current"
+                return "already-current"
+        if current is not None:
+            newer = is_newer_version(version, entry["version"])
+            if newer is not False:
+                verify_runtime_health()
+                if enabled == "disabled":
+                    occ(container, "app_api:app:enable", APP_ID)
+                    require(installed_version(container) == (version, "enabled"), "Existing Context Agent did not re-enable")
+                return "preserved-newer" if newer else "preserved-uncomparable"
+            require(expected_current == version, "Context Agent upgrade requires the observed current version")
     else:
         require(expected_current is None, "Expected Context Agent is absent")
 
@@ -188,7 +210,7 @@ def provision(container, lock_path, xml_path, expected_current=None, repair_runt
     if updated[1] == "disabled":
         occ(container, "app_api:app:enable", APP_ID)
     require(installed_version(container) == (entry["version"], "enabled"), "Context Agent AppAPI readback mismatch")
-    return "installed" if current is None else "updated"
+    return "recovered-current" if re_register else ("installed" if current is None else "updated")
 
 
 def main():

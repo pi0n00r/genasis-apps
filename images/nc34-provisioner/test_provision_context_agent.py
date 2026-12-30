@@ -114,6 +114,44 @@ class ContextAgentRetryTests(unittest.TestCase):
         self.assertTrue(started)
         self.assertNotIn(("docker", "network", "connect", network, "nc_app_context_agent"), calls)
 
+    def test_disabled_current_version_with_missing_container_reregisters(self):
+        versions = iter([("2.13.0.1", "disabled"), None,
+                         ("2.13.0.1", "enabled"), ("2.13.0.1", "enabled")])
+        calls = []
+        def occ(_container, *args):
+            calls.append(args)
+            if args[0] == "status":
+                return json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})
+            return ""
+        def command(*args):
+            if "sha256sum" in args:
+                return "abc  /tmp/genasis-context-agent-info.xml"
+            return ""
+        with patch.object(context, "verify_lock", return_value={"version": "2.13.0.1", "info_xml_sha256": "abc"}), \
+             patch.object(context, "occ", side_effect=occ), \
+             patch.object(context, "installed_version", side_effect=lambda _container: next(versions)), \
+             patch.object(context, "command", side_effect=command), \
+             patch.object(context, "verify_runtime_image", side_effect=[RuntimeError("Command failed: docker inspect: No such container"), None]), \
+             patch.object(context, "verify_runtime_health"):
+            result = context.provision("nc", Path("lock"), Path("xml"), project="ix-nextcloud")
+        self.assertEqual(result, "recovered-current")
+        self.assertIn(("app_api:app:unregister", "context_agent", "--force"), calls)
+        self.assertIn(("app_api:app:register", "context_agent", "--info-xml", context.CONTAINER_PATH, "--wait-finish"), calls)
+
+    def test_starting_health_waits_until_healthy(self):
+        states = iter(["true starting", "true healthy"])
+        with patch.object(context, "command", side_effect=lambda *args: next(states)), \
+             patch.object(context.time, "sleep") as sleep:
+            context.verify_runtime_health()
+        sleep.assert_called_once_with(2)
+
+    def test_unhealthy_health_fails(self):
+        with patch.object(context, "command", return_value="true unhealthy"), \
+             patch.object(context.time, "sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "not running and healthy"):
+                context.verify_runtime_health()
+        sleep.assert_not_called()
+
     def test_named_instance_stale_network_repair(self):
         name = "ix-internal-nc-test-nc-harp-net"
         started = False
