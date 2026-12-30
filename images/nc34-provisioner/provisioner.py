@@ -197,7 +197,7 @@ def main():
         try:
             outcome = provision_context_agent.provision(
                 nextcloud['Id'], ROOT / 'context-agent.lock.yaml',
-                ROOT / 'context-agent-info.xml', expected_current=expected_current)
+                ROOT / 'context-agent-info.xml', expected_current=expected_current, project=project)
         except RuntimeError:
             if current != (desired, 'enabled'):
                 raise

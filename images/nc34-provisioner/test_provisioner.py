@@ -63,6 +63,7 @@ class ProvisionerTests(unittest.TestCase):
                 self.assertEqual(json.loads(state.read_text())["state"], "qualified")
                 self.assertTrue(apps.call_args.kwargs["install_absent"])
                 self.assertEqual(context.call_args.kwargs["expected_current"], "2.13.0")
+                self.assertEqual(context.call_args.kwargs["project"], "ix-nc-test")
                 provisioner.main()
                 self.assertEqual(json.loads(state.read_text())["state"], "qualified")
                 self.assertTrue(apps.call_args.kwargs["install_absent"])

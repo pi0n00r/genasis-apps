@@ -491,8 +491,9 @@ questions:
               - variable: auto_provision
                 label: Install missing Nextcloud apps and update Context Agent
                 description: |
-                  When selected, install missing PHP apps from verified packages and update
-                  Context Agent to 2.13.0.1. Existing PHP app versions are preserved; managed apps that are disabled are enabled.
+                  When selected, install missing PHP apps selected in the provisioner's packaged app-packages.lock.yaml from verified packages. Install Context Agent
+                  when absent, update older versions to 2.13.0.1, and preserve newer versions.
+                  Existing PHP app versions are preserved; disabled managed apps are enabled.
                   A private app-owned receipt records the result. This setting is off by
                   default; select it explicitly when wanted.
                 schema:

@@ -1,0 +1,109 @@
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import provision_context_agent as context
+
+
+class ContextAgentRetryTests(unittest.TestCase):
+    def test_newer_version_is_preserved(self):
+        with patch.object(context, "verify_lock", return_value={"version": "2.13.0.1"}), \
+             patch.object(context, "occ", side_effect=lambda _container, *args:
+                          json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.8"})
+                          if args[0] == "status" else ""), \
+             patch.object(context, "installed_version", return_value=("2.14.0", "enabled")), \
+             patch.object(context, "verify_runtime_health") as health, \
+             patch.object(context, "command") as command:
+            result = context.provision("nc", Path("lock"), Path("xml"), expected_current="2.14.0")
+        self.assertEqual(result, "preserved-newer")
+        health.assert_called_once()
+        command.assert_not_called()
+
+    def test_disabled_current_version_recovers_after_health_check(self):
+        states = iter([("2.13.0.1", "disabled"), ("2.13.0.1", "enabled")])
+        calls = []
+        def occ(_container, *args):
+            calls.append(args)
+            if args[0] == "status":
+                return json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})
+            return ""
+        with patch.object(context, "verify_lock", return_value={"version": "2.13.0.1"}), \
+             patch.object(context, "occ", side_effect=occ), \
+             patch.object(context, "installed_version", side_effect=lambda _container: next(states)), \
+             patch.object(context, "verify_runtime_image") as image, \
+             patch.object(context, "verify_runtime_health") as health:
+            result = context.provision("nc", Path("lock"), Path("xml"), project="ix-nc-test")
+        self.assertEqual(result, "recovered-current")
+        image.assert_called_once()
+        health.assert_called_once()
+        self.assertIn(("app_api:app:enable", "context_agent"), calls)
+
+    def test_disabled_older_version_updates_and_enables(self):
+        states = iter([
+            ("2.13.0", "disabled"),
+            ("2.13.0.1", "disabled"),
+            ("2.13.0.1", "enabled"),
+        ])
+        calls = []
+        def occ(_container, *args):
+            calls.append(args)
+            if args[0] == "status":
+                return json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})
+            return ""
+        def command(*args):
+            if args[:4] == ("docker", "exec", "-i", "nc") and "sha256sum" in args:
+                return "abc  /tmp/genasis-context-agent-info.xml"
+            return ""
+        with patch.object(context, "verify_lock",
+                          return_value={"version": "2.13.0.1", "info_xml_sha256": "abc"}), \
+             patch.object(context, "occ", side_effect=occ), \
+             patch.object(context, "installed_version", side_effect=lambda _container: next(states)), \
+             patch.object(context, "command", side_effect=command), \
+             patch.object(context, "verify_runtime_image") as image, \
+             patch.object(context, "verify_runtime_health") as health:
+            result = context.provision("nc", Path("lock"), Path("xml"),
+                                     expected_current="2.13.0")
+        self.assertEqual(result, "updated")
+        image.assert_called_once()
+        health.assert_called_once()
+        self.assertIn(("app_api:app:update", "context_agent", "--info-xml",
+                       context.CONTAINER_PATH, "--wait-finish"), calls)
+        self.assertIn(("app_api:app:enable", "context_agent"), calls)
+
+    def test_named_instance_stale_network_repair(self):
+        name = "ix-internal-nc-test-nc-harp-net"
+        started = False
+        def command(*args):
+            nonlocal started
+            if args[:3] == ("docker", "inspect", "--format"):
+                if args[3] == "{{.State.Running}} {{.Image}}":
+                    return "false sha256:abc"
+                if args[3] == "{{json .NetworkSettings.Networks}}":
+                    if args[4] == "nc_app_context_agent":
+                        network_id = "new" if started else "old"
+                        return json.dumps({name: {"NetworkID": network_id}})
+                    return json.dumps({name: {"NetworkID": "new"}})
+                if args[3] == "{{.State.Running}}":
+                    return "true"
+                if args[3] == "{{.State.Health.Status}}":
+                    return "healthy"
+            if args[:3] == ("docker", "ps", "-a"):
+                return "harp-id"
+            if args[:3] == ("docker", "network", "inspect"):
+                return "new"
+            if args[:3] == ("docker", "network", "connect"):
+                return ""
+            if args[:3] == ("docker", "start", "nc_app_context_agent"):
+                started = True
+                return ""
+            raise AssertionError(args)
+        with patch.object(context, "command", side_effect=command), \
+             patch.object(context, "verify_image_digest"), \
+             patch.object(context, "verify_runtime_image"):
+            context.repair_stale_network({"image": "test"}, "ix-nc-test")
+        self.assertTrue(started)
+
+
+if __name__ == "__main__":
+    unittest.main()
