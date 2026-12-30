@@ -51,6 +51,11 @@ def find_test_files(changed_files):
         for file in pathlib.Path("ix-dev", full_name, TEST_VALUES_DIR).glob(
             "*.yaml"
         ):
+            # The opt-in NC34 provisioner requires the installed ix-nextcloud
+            # project; the generic matrix uses a random temporary project.
+            # Its fixture is retained for explicit installed qualification.
+            if full_name == "stable/genasis-nextcloud34" and file.name == "provisioned-values.yaml":
+                continue
             item_tuple = (match.group(1), match.group(2), file.name)
             if item_tuple not in seen:
                 print(
