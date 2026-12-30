@@ -12,7 +12,12 @@ Select the genasis-nextcloud34 package explicitly in the stable train. It is
 a separate package from Nextcloud; no installation or upgrade may silently
 switch to the Nextcloud 35 package or migrate an older custom-train installation.
 
-This catalog install sets up the container stack. The six PHP apps and Context
-Agent require separate qualified provisioning. Migrating an existing custom
-Nextcloud app requires a reviewed backup and conversion procedure that
-preserves its worker capacity, storage, database and running sidecars.
+The opt-in HaRP provisioning setting starts a chart-owned, digest-pinned
+provisioner for six locked PHP apps and Context Agent 2.13.0.1. It writes a
+persistent private receipt with pending, qualified or failed state. Check the
+qualified receipt and exact versions after installation; a running container
+stack alone does not establish completion. The setting requires the application
+instance name nextcloud and remains off by default for existing installations.
+Migrating an existing custom Nextcloud app requires a reviewed backup and
+conversion procedure that preserves its worker capacity, storage, database
+and running sidecars.
