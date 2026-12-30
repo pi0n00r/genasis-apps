@@ -262,6 +262,9 @@
 
 {# -- HaRP (AppAPI) -- #}
 {% do nc_container.environment.add_env("IX_HARP", values.nextcloud.harp.enabled) %}
+{% if values.nextcloud.harp.auto_provision and values.get("ix_context", {}).get("app_name", "") and values.get("ix_context", {}).get("app_name", "") != "nextcloud" %}
+  {% do tpl.funcs.fail("Automatic NC34 provisioning requires app instance name nextcloud") %}
+{% endif %}
 {% if values.nextcloud.harp.enabled %}
   {% set harp_container = tpl.add_container(values.consts.harp_container_name, "harp_image") %}
   {# Runs as root, DAC_OVERRIDE lets it write to /certs regardless of who owns it #}
@@ -292,6 +295,23 @@
   {% do nc_container.environment.add_env("IX_HARP_COMPUTE_DEVICE", values.nextcloud.harp.compute_device) %}
   {# We only want to ensure the harp container has started before nginx starts, so it can resolve the address #}
   {% do nginx_container.depends.add_dependency(values.consts.harp_container_name, "service_started") %}
+  {% if values.nextcloud.harp.auto_provision %}
+    {# A chart-owned helper executes only in the selected app Compose project.
+       Its persistent receipt fails closed on unknown outcomes. #}
+    {% set provisioner = tpl.add_container("nc34-provisioner", "provisioner_image") %}
+    {% do provisioner.set_user(0, 0) %}
+    {% do provisioner.set_read_only(true) %}
+    {% do provisioner.healthcheck.disable() %}
+    {% do provisioner.add_docker_socket() %}
+    {% do provisioner.add_storage("/nc-html", values.storage.html) %}
+    {% do provisioner.add_storage("/state", {"type": "ix_volume", "ix_volume_config": {"dataset_name": "provisioner-state", "create_host_path": true}}) %}
+    {% do provisioner.add_storage("/tmp", {"type": "tmpfs"}) %}
+    {% do provisioner.environment.add_env("PYTHONDONTWRITEBYTECODE", "1") %}
+    {% do provisioner.environment.add_env("OCR_LANGUAGES", values.nextcloud.build.tesseract_languages | join(",")) %}
+    {% do provisioner.depends.add_dependency(values.consts.nextcloud_container_name, "service_healthy") %}
+    {% do provisioner.depends.add_dependency(values.consts.harp_container_name, "service_healthy") %}
+    {% do provisioner.restart.set_policy("on-failure", 1) %}
+  {% endif %}
 {% endif %}
 
 {# -- Notify Push -- #}

@@ -3,3 +3,7 @@ max-line-length = 120
 # trains/ is the generated catalog and base_v* the library copies vendored into each app,
 # both are copies of code that is linted in library/ and ix-dev/
 extend-exclude = trains,base_v*,.venv
+
+# Keep exact hash-bound NC helper bytes unchanged.
+per-file-ignores =
+    images/nc34-provisioner/provision_context_agent.py:E501

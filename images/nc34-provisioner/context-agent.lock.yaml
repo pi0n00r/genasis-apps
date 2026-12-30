@@ -1,0 +1,8 @@
+schema: 1
+context_agent:
+  version: 2.13.0.1
+  source_commit: 0a759d394f1af45e244916cdbd7f20d2a45710da
+  upstream_merge_commit: 6bd218d3dd3c23790dd99f12b762490a3f09d89d
+  info_xml_url: https://raw.githubusercontent.com/pi0n00r/truenas-containers/0a759d394f1af45e244916cdbd7f20d2a45710da/apps/context-agent-deck-fix/info.xml
+  info_xml_sha256: 415c1224e028fb2f87daa3afecc9d7d7ab1f1cf330c2b6faba523f7fe4fe2133
+  image: ghcr.io/pi0n00r/genasis-context-agent:2.13.0.1@sha256:228435f4460f3b9d0aca4247776d542049417491dcf62855a31ca55a5a052a6f
