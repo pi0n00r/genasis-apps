@@ -41,7 +41,9 @@ def load_lock(path):
     for app_id, entry in lock["apps"].items():
         if not isinstance(entry, dict):
             fail(f"Invalid package entry: {app_id}")
-        if entry.get("provision", False) is not True:
+        if not isinstance(entry.get("provision", True), bool):
+            fail(f"Invalid provision flag: {app_id}")
+        if entry.get("provision", True) is not True:
             continue
         if not isinstance(app_id, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", app_id):
             fail(f"Invalid app id: {app_id}")
@@ -212,7 +214,7 @@ def provision(lock_path, app_dir, cache_dir, container, install_absent=False):
     for app_id, version in lock["bundled_apps"].items():
         require_bundled_app(container, app_id, version, install_absent)
 
-    managed_apps = {app_id: entry for app_id, entry in lock["apps"].items() if entry.get("provision", False) is True}
+    managed_apps = {app_id: entry for app_id, entry in lock["apps"].items() if entry.get("provision", True) is True}
     installed_missing = []
     problems = []
     for app_id, entry in managed_apps.items():

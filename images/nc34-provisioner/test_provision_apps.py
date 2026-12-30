@@ -15,19 +15,19 @@ class ExistingAppTests(unittest.TestCase):
         lock = yaml.safe_load(source.read_text())
         lock["apps"]["seventh_app"] = {
             **lock["apps"]["calendar"],
-            "provision": True,
         }
         with TemporaryDirectory() as directory:
             path = Path(directory) / "lock.yaml"
             path.write_text(yaml.safe_dump(lock))
             loaded = provision_apps.load_lock(path)
-        self.assertTrue(loaded["apps"]["seventh_app"]["provision"])
+        self.assertIn("seventh_app", loaded["apps"])
 
     def test_preserves_existing_version_and_installs_only_missing_apps(self):
         lock = {
             "apps": {name: {"version": "2.0", "provision": True} for name in self.managed},
             "bundled_apps": {"app_api": "34.0.0"},
         }
+        lock["apps"]["seventh_app"].pop("provision")
         with TemporaryDirectory() as directory:
             app_dir = Path(directory)
             info = app_dir / "assistant" / "appinfo" / "info.xml"

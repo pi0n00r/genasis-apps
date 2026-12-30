@@ -52,30 +52,35 @@ apps:
     nextcloud_min: 34
     nextcloud_max: 35
   previewgenerator:
+    provision: false
     version: 5.16.0
     url: https://github.com/nextcloud-releases/previewgenerator/releases/download/v5.16.0/previewgenerator-v5.16.0.tar.gz
     sha256: c37a47ac32872fccfe4a6321e371eb3cb029682ed0db377005f6963deeb3e437
     nextcloud_min: 33
     nextcloud_max: 35
   spreed:
+    provision: false
     version: 24.0.11
     url: https://github.com/nextcloud-releases/spreed/releases/download/v24.0.11/spreed-v24.0.11.tar.gz
     sha256: a296921916b08b94609519ebdd55d354f934c5a237b737fc7b41ea713d11d912
     nextcloud_min: 34
     nextcloud_max: 34
   richdocuments:
+    provision: false
     version: 11.1.5
     url: https://github.com/nextcloud-releases/richdocuments/releases/download/v11.1.5/richdocuments-v11.1.5.tar.gz
     sha256: bc63211d1923f9a351ab3217b484af3c32ab9c0ae122aac4a06f7d0681190e0c
     nextcloud_min: 34
     nextcloud_max: 34
   onlyoffice:
+    provision: false
     version: 10.2.1
     url: https://github.com/ONLYOFFICE/onlyoffice-nextcloud/releases/download/v10.2.1/onlyoffice.tar.gz
     sha256: 144998af0610ccd17ee8d7025e2f8001472da03f6dab90ff38039247825e3a9b
     nextcloud_min: 33
     nextcloud_max: 35
   files_antivirus:
+    provision: false
     version: 6.5.1
     url: https://github.com/nextcloud-releases/files_antivirus/releases/download/v6.5.1/files_antivirus-v6.5.1.tar.gz
     sha256: ac28b1e78f3429a844c4425ec459f55aa7cf8fd461efd2ac6d84faf154d0e7ad
