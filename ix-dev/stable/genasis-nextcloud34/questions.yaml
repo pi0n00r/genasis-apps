@@ -499,6 +499,16 @@ questions:
                   type: boolean
                   default: false
                   show_if: [["enabled", "=", true]]
+              - variable: provisioner_state
+                label: Provisioning Receipt Storage
+                description: Private app-owned state for the opt-in provisioner.
+                schema:
+                  type: string
+                  hidden: true
+                  default: provisioner-state
+                  show_if: [["auto_provision", "=", true]]
+                  $ref:
+                    - "normalize/ix_volume"
               - variable: shared_key
                 label: Shared Key
                 description: |
