@@ -1,2 +1,2 @@
-# New stable-train package starts at 1.2.8; older custom-train charts remain intact.
-[]
+# Preserve the published stable 1.2.8 package for installed rollback.
+- "1.2.8"
