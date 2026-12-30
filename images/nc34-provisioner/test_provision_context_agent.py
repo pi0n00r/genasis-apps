@@ -71,6 +71,49 @@ class ContextAgentRetryTests(unittest.TestCase):
                        context.CONTAINER_PATH, "--wait-finish"), calls)
         self.assertIn(("app_api:app:enable", "context_agent"), calls)
 
+    def test_disabled_current_version_stopped_on_current_network_restarts(self):
+        network = "ix-internal-nc-test-nc-harp-net"
+        started = False
+        calls = []
+        versions = iter([("2.13.0.1", "disabled"), ("2.13.0.1", "enabled")])
+
+        def command(*args):
+            nonlocal started
+            calls.append(args)
+            if args[:3] == ("docker", "inspect", "--format"):
+                if args[3] == "{{.State.Running}} {{.Image}}":
+                    return ("true" if started else "false") + " sha256:abc"
+                if args[3] == "{{json .NetworkSettings.Networks}}":
+                    return json.dumps({network: {"NetworkID": "current"}})
+                if args[3] == "{{.State.Running}}":
+                    return "true"
+                if args[3] == "{{.State.Health.Status}}":
+                    return "healthy"
+            if args[:3] == ("docker", "ps", "-a"):
+                return "harp-id"
+            if args[:3] == ("docker", "network", "inspect"):
+                return "current"
+            if args[:3] == ("docker", "start", "nc_app_context_agent"):
+                started = True
+                return ""
+            raise AssertionError(args)
+
+        def occ(_container, *args):
+            if args[0] == "status":
+                return json.dumps({"installed": True, "maintenance": False, "versionstring": "34.0.7"})
+            return ""
+
+        with patch.object(context, "verify_lock", return_value={"version": "2.13.0.1", "image": "test"}), \
+             patch.object(context, "occ", side_effect=occ), \
+             patch.object(context, "installed_version", side_effect=lambda _container: next(versions)), \
+             patch.object(context, "command", side_effect=command), \
+             patch.object(context, "verify_image_digest"), \
+             patch.object(context, "verify_runtime_health"):
+            result = context.provision("nc", Path("lock"), Path("xml"), project="ix-nc-test")
+        self.assertEqual(result, "recovered-current")
+        self.assertTrue(started)
+        self.assertNotIn(("docker", "network", "connect", network, "nc_app_context_agent"), calls)
+
     def test_named_instance_stale_network_repair(self):
         name = "ix-internal-nc-test-nc-harp-net"
         started = False

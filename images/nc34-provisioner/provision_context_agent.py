@@ -114,8 +114,9 @@ def repair_stale_network(entry, project):
     require(isinstance(harp_networks, dict) and network_name in harp_networks, "HaRP network identity changed")
     current_id = command("docker", "network", "inspect", network_name, "--format", "{{.Id}}").strip()
     require(current_id and harp_networks[network_name].get("NetworkID") == current_id, "HaRP network readback differs")
-    require(attachment["NetworkID"] and attachment["NetworkID"] != current_id, "Context Agent has no stale network ID")
-    command("docker", "network", "connect", network_name, "nc_app_context_agent")
+    require(attachment["NetworkID"], "Context Agent network ID is unavailable")
+    if attachment["NetworkID"] != current_id:
+        command("docker", "network", "connect", network_name, "nc_app_context_agent")
     command("docker", "start", "nc_app_context_agent")
     verify_runtime_image(entry)
     repaired = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", "nc_app_context_agent"))
