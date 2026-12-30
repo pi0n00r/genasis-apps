@@ -81,33 +81,20 @@ def require_nextcloud_34(container):
         fail("Nextcloud must be installed, upgraded, online, and at 34.0.7 before app provisioning")
 
 
-def require_bundled_app(container, app_id, version, enable):
+def require_bundled_app(container, app_id, _version, enable):
     listing = json.loads(run_occ(container, "app:list", "--output=json"))
     installed = listing.get("enabled", {}).get(app_id)
     disabled = listing.get("disabled", {}).get(app_id)
-    if installed != version and disabled != version:
-        fail(f"Bundled app {app_id} is absent or has an unexpected version")
-    if installed == version:
+    if isinstance(installed, str) and installed:
         return
+    if not isinstance(disabled, str) or not disabled:
+        fail(f"Bundled app {app_id} is absent")
     if not enable:
         fail(f"Bundled app {app_id} is disabled")
     run_occ(container, "app:enable", app_id)
     readback = json.loads(run_occ(container, "app:list", "--output=json"))
-    if readback.get("enabled", {}).get(app_id) != version:
-        fail(f"Bundled app {app_id} did not enable at the locked version")
-
-
-def require_enabled_apps(container, lock):
-    listing = json.loads(run_occ(container, "app:list", "--output=json"))
-    enabled = listing.get("enabled")
-    if not isinstance(enabled, dict):
-        fail("Nextcloud enabled-app readback is unavailable")
-    mismatched = [
-        app_id for app_id in APP_ORDER
-        if enabled.get(app_id) != lock["apps"][app_id]["version"]
-    ]
-    if mismatched:
-        fail("Required apps are not enabled at locked versions: " + ", ".join(mismatched))
+    if not readback.get("enabled", {}).get(app_id):
+        fail(f"Bundled app {app_id} did not enable")
 
 
 def archive_path(cache_dir, entry):
@@ -223,24 +210,28 @@ def provision(lock_path, app_dir, cache_dir, container, install_absent=False):
     for app_id, version in lock["bundled_apps"].items():
         require_bundled_app(container, app_id, version, install_absent)
 
+    installed_missing = []
     problems = []
     for app_id in APP_ORDER:
         entry = lock["apps"][app_id]
         destination = app_dir / app_id
+        if destination.exists() or destination.is_symlink():
+            version = installed_version(destination)
+            print(f"{app_id}: preserving installed version {version}")
+            continue
         if not install_absent:
-            if destination.exists() or destination.is_symlink():
-                version = installed_version(destination)
-                print(f"{app_id}: {version} ({'match' if version == entry['version'] else 'mismatch'})")
-                if version != entry["version"]:
-                    problems.append(app_id)
-            else:
-                print(f"{app_id}: missing")
-                problems.append(app_id)
+            print(f"{app_id}: missing")
+            problems.append(app_id)
             continue
         print(f"{app_id}: {install_missing(app_dir, cache_dir, container, app_id, entry)}")
+        installed_missing.append(app_id)
     if problems:
-        fail("Missing or mismatched apps: " + ", ".join(problems))
-    require_enabled_apps(container, lock)
+        fail("Missing apps: " + ", ".join(problems))
+    if installed_missing:
+        listing = json.loads(run_occ(container, "app:list", "--output=json"))
+        enabled = listing.get("enabled", {})
+        if any(enabled.get(app_id) != lock["apps"][app_id]["version"] for app_id in installed_missing):
+            fail("Newly installed apps did not enable at their locked versions")
 
 
 def main():

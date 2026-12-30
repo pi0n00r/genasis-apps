@@ -11,7 +11,7 @@ import provisioner
 class ProvisionerTests(unittest.TestCase):
     def test_locked_inputs(self):
         with patch.object(provisioner, "ROOT", Path(__file__).parent):
-            self.assertEqual(provisioner.verify_files()["chart_version"], "1.2.9")
+            self.assertEqual(provisioner.verify_files()["chart_version"], "1.2.10")
 
     def test_readiness_precedes_appapi_install(self):
         nc = {"Id": "a" * 64, "State": {"Running": True, "Health": {"Status": "healthy"}}}
@@ -24,7 +24,7 @@ class ProvisionerTests(unittest.TestCase):
                 provisioner.ready("ix-nextcloud", nc["Id"])
         occ.assert_called_once_with(nc["Id"], "status", "--output=json")
 
-    def test_install_once_then_verify_on_same_image_generation(self):
+    def test_explicit_provisioning_retries_and_updates_existing_context_agent(self):
         own = {
             "Config": {
                 "Labels": {
@@ -53,14 +53,20 @@ class ProvisionerTests(unittest.TestCase):
                 context = stack.enter_context(patch.object(
                     provisioner.provision_context_agent, "provision", return_value="installed"))
                 stack.enter_context(patch.object(
+                    provisioner.provision_context_agent, "verify_lock",
+                    return_value={"version": "2.13.0.1"}))
+                stack.enter_context(patch.object(
                     provisioner.provision_context_agent, "installed_version",
-                    return_value=("2.13.0.1", "enabled")))
+                    side_effect=[("2.13.0", "enabled"), ("2.13.0.1", "enabled")]))
+                state.write_text(json.dumps({"schema": 1, "generation": "prior", "state": "failed"}))
                 provisioner.main()
                 self.assertEqual(json.loads(state.read_text())["state"], "qualified")
                 self.assertTrue(apps.call_args.kwargs["install_absent"])
+                self.assertEqual(context.call_args.kwargs["expected_current"], "2.13.0")
                 provisioner.main()
                 self.assertEqual(json.loads(state.read_text())["state"], "qualified")
-                self.assertFalse(apps.call_args.kwargs["install_absent"])
+                self.assertTrue(apps.call_args.kwargs["install_absent"])
+                self.assertEqual(context.call_args.kwargs["expected_current"], "2.13.0.1")
                 self.assertEqual(context.call_count, 2)
 
 

@@ -55,7 +55,7 @@ def service(project, name):
 
 def verify_files():
     manifest = json.loads((ROOT / 'build-manifest.json').read_text())
-    require(manifest.get('schema') == 1 and manifest.get('chart_version') == '1.2.9' and
+    require(manifest.get('schema') == 1 and manifest.get('chart_version') == '1.2.10' and
             manifest.get('nextcloud_image') == BASE, 'Provisioner build manifest mismatch')
     for name, expected in manifest['files'].items():
         path = ROOT / name
@@ -168,7 +168,7 @@ def main():
     languages = [x for x in os.environ.get('OCR_LANGUAGES', '').split(',') if x]
     verify_image(nextcloud, languages)
     verify_mounts(own, nextcloud)
-    generation_input = {'project': project, 'chart_version': '1.2.9',
+    generation_input = {'project': project, 'chart_version': '1.2.10',
                         'configured_image': nextcloud['Config']['Image'],
                         'image_id': nextcloud['Image'], 'files': verify_files()['files']}
     generation = hashlib.sha256(
@@ -178,43 +178,31 @@ def main():
             separators=(
                 ',',
                 ':')).encode()).hexdigest()
-    previous = json.loads(STATE.read_text()) if STATE.is_file() else None
-    if previous is not None:
-        require(previous.get('schema') == 1 and previous.get('generation') == generation,
-                'A prior provisioner receipt belongs to another generation; review before retry')
     receipt('pending', generation)
     try:
         ready(project, nextcloud['Id'])
-        if previous is None:
-            provision_apps.provision(
-                ROOT / 'app-packages.lock.yaml',
-                HTML_APPS,
-                Path('/state/cache'),
-                nextcloud['Id'],
-                install_absent=True)
+        # The opt-in operation is idempotent across starts and chart generations.
+        # Existing PHP app versions belong to the operator; only absent apps are installed.
+        provision_apps.provision(
+            ROOT / 'app-packages.lock.yaml',
+            HTML_APPS,
+            Path('/state/cache'),
+            nextcloud['Id'],
+            install_absent=True)
+        desired = provision_context_agent.verify_lock(
+            ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml')['version']
+        current = provision_context_agent.installed_version(nextcloud['Id'])
+        expected_current = current[0] if current is not None else None
+        try:
             outcome = provision_context_agent.provision(
-                nextcloud['Id'],
-                ROOT / 'context-agent.lock.yaml',
-                ROOT / 'context-agent-info.xml')
-        else:
-            provision_apps.provision(
-                ROOT / 'app-packages.lock.yaml',
-                HTML_APPS,
-                Path('/state/cache'),
-                nextcloud['Id'],
-                install_absent=False)
-            current = provision_context_agent.installed_version(nextcloud['Id'])
-            if current != ('2.13.0.1', 'enabled'):
-                raise RuntimeError('Existing Context Agent version differs; explicit operator recovery required')
-            try:
-                outcome = provision_context_agent.provision(
-                    nextcloud['Id'], ROOT / 'context-agent.lock.yaml', ROOT / 'context-agent-info.xml')
-            except RuntimeError:
-                outcome = provision_context_agent.provision(
-                    nextcloud['Id'],
-                    ROOT / 'context-agent.lock.yaml',
-                    ROOT / 'context-agent-info.xml',
-                    repair_runtime=True)
+                nextcloud['Id'], ROOT / 'context-agent.lock.yaml',
+                ROOT / 'context-agent-info.xml', expected_current=expected_current)
+        except RuntimeError:
+            if current != (desired, 'enabled'):
+                raise
+            outcome = provision_context_agent.provision(
+                nextcloud['Id'], ROOT / 'context-agent.lock.yaml',
+                ROOT / 'context-agent-info.xml', repair_runtime=True)
         verify_image(service(project, 'nextcloud'), languages)
         receipt('qualified', generation, outcome)
         print(json.dumps({'state': 'qualified', 'generation': generation, 'context_agent': outcome}, sort_keys=True))
