@@ -68,29 +68,60 @@ def verify_image_digest(entry, image_id):
     require(locked_digest in digests, "Context Agent runtime image digest mismatch")
 
 
+def version_parts(version):
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", version):
+        return None
+    return tuple(int(part) for part in version.split("."))
+
+
+def is_newer_version(current, desired):
+    current_parts = version_parts(current)
+    desired_parts = version_parts(desired)
+    if current_parts is None or desired_parts is None:
+        return None
+    width = max(len(current_parts), len(desired_parts))
+    return current_parts + (0,) * (width - len(current_parts)) > desired_parts + (0,) * (width - len(desired_parts))
+
+
+def verify_runtime_health():
+    for _ in range(30):
+        state = command("docker", "inspect", "--format", "{{.State.Running}} {{.State.Health.Status}}", "nc_app_context_agent").split()
+        if state == ["true", "healthy"]:
+            return
+        require(state == ["true", "starting"], "Context Agent container is not running and healthy")
+        time.sleep(2)
+    raise RuntimeError("Context Agent did not become healthy")
+
+
 def verify_runtime_image(entry):
     state = command("docker", "inspect", "--format", "{{.State.Running}} {{.Image}}", "nc_app_context_agent").split()
     require(len(state) == 2 and state[0] == "true", "Context Agent container is not running")
     verify_image_digest(entry, state[1])
 
 
-def repair_stale_network(entry):
+def repair_stale_network(entry, project):
     state = command("docker", "inspect", "--format", "{{.State.Running}} {{.Image}}", "nc_app_context_agent").split()
     require(len(state) == 2 and state[0] == "false", "Network repair requires a stopped Context Agent container")
     verify_image_digest(entry, state[1])
     existing = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", "nc_app_context_agent"))
     require(isinstance(existing, dict) and len(existing) == 1, "Context Agent network identity is ambiguous")
     network_name, attachment = next(iter(existing.items()))
-    require(network_name.startswith("ix-internal-app-name-") and network_name.endswith("-harp-net"), "Context Agent is not on the reviewed HaRP network")
+    require(network_name.endswith("-harp-net"), "Context Agent is not on the reviewed HaRP network")
     require(isinstance(attachment, dict) and isinstance(attachment.get("NetworkID"), str), "Context Agent network ID is unavailable")
-    harp_state = command("docker", "inspect", "--format", "{{.State.Running}}", "ix-nextcloud-harp-1").strip()
+    require(isinstance(project, str) and project, "Compose project is required for network repair")
+    harp_ids = command("docker", "ps", "-a", "--filter", f"label=com.docker.compose.project={project}",
+                       "--filter", "label=com.docker.compose.service=harp", "--format", "{{.ID}}").splitlines()
+    require(len(harp_ids) == 1, "HaRP Compose identity is ambiguous")
+    harp_id = harp_ids[0]
+    harp_state = command("docker", "inspect", "--format", "{{.State.Running}}", harp_id).strip()
     require(harp_state == "true", "HaRP container is not running")
-    harp_networks = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", "ix-nextcloud-harp-1"))
+    harp_networks = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", harp_id))
     require(isinstance(harp_networks, dict) and network_name in harp_networks, "HaRP network identity changed")
     current_id = command("docker", "network", "inspect", network_name, "--format", "{{.Id}}").strip()
     require(current_id and harp_networks[network_name].get("NetworkID") == current_id, "HaRP network readback differs")
-    require(attachment["NetworkID"] and attachment["NetworkID"] != current_id, "Context Agent has no stale network ID")
-    command("docker", "network", "connect", network_name, "nc_app_context_agent")
+    require(attachment["NetworkID"], "Context Agent network ID is unavailable")
+    if attachment["NetworkID"] != current_id:
+        command("docker", "network", "connect", network_name, "nc_app_context_agent")
     command("docker", "start", "nc_app_context_agent")
     verify_runtime_image(entry)
     repaired = json.loads(command("docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", "nc_app_context_agent"))
@@ -104,26 +135,60 @@ def repair_stale_network(entry):
     require(False, "Context Agent did not become healthy after network repair")
 
 
-def provision(container, lock_path, xml_path, expected_current=None, repair_runtime=False):
+def provision(container, lock_path, xml_path, expected_current=None, repair_runtime=False, project=None):
     entry = verify_lock(lock_path, xml_path)
     status = occ(container, "status", "--output=json")
     state = json.loads(status)
     require(state.get("installed") is True and state.get("maintenance") is False, "Nextcloud is not online")
-    require(str(state.get("versionstring", "")).startswith("34.0.7"), "Nextcloud is not 34.0.7")
+    require(str(state.get("versionstring", "")).startswith("34."), "Nextcloud is not major version 34")
     occ(container, "app_api:daemon:list")
 
     current = installed_version(container)
     if repair_runtime:
         require(current == (entry["version"], "enabled"), "Network repair requires the exact enabled Context Agent version")
-        repair_stale_network(entry)
+        repair_stale_network(entry, project)
         return "repaired-current"
+    re_register = False
     if current is not None:
         version, enabled = current
-        require(enabled == "enabled", "Context Agent is disabled")
         if version == entry["version"]:
-            verify_runtime_image(entry)
-            return "already-current"
-        require(expected_current == version, "Context Agent upgrade requires an exact current-version expectation")
+            try:
+                verify_runtime_image(entry)
+            except RuntimeError as error:
+                recovered = False
+                if "container is not running" in str(error) and isinstance(project, str) and project:
+                    try:
+                        repair_stale_network(entry, project)
+                        recovered = True
+                    except RuntimeError:
+                        if enabled != "disabled":
+                            raise
+                if not recovered:
+                    if enabled != "disabled":
+                        raise
+                    # AppAPI update skips an unchanged version. A disabled
+                    # registration with a missing or wrong-image container is
+                    # removed without deleting its data, then re-registered.
+                    occ(container, "app_api:app:unregister", APP_ID, "--force")
+                    require(installed_version(container) is None, "Context Agent registration remained after removal")
+                    current = None
+                    re_register = True
+            if not re_register:
+                verify_runtime_health()
+                if enabled == "disabled":
+                    occ(container, "app_api:app:enable", APP_ID)
+                    require(installed_version(container) == (entry["version"], "enabled"), "Context Agent did not re-enable")
+                    return "recovered-current"
+                return "already-current"
+        if current is not None:
+            newer = is_newer_version(version, entry["version"])
+            if newer is not False:
+                verify_runtime_health()
+                if enabled == "disabled":
+                    occ(container, "app_api:app:enable", APP_ID)
+                    require(installed_version(container) == (version, "enabled"), "Existing Context Agent did not re-enable")
+                return "preserved-newer" if newer else "preserved-uncomparable"
+            require(expected_current == version, "Context Agent upgrade requires the observed current version")
     else:
         require(expected_current is None, "Expected Context Agent is absent")
 
@@ -138,9 +203,14 @@ def provision(container, lock_path, xml_path, expected_current=None, repair_runt
     finally:
         command("docker", "exec", "-u", "0", "-i", container, "rm", "-f", CONTAINER_PATH)
 
-    require(installed_version(container) == (entry["version"], "enabled"), "Context Agent AppAPI readback mismatch")
+    updated = installed_version(container)
+    require(updated is not None and updated[0] == entry["version"], "Context Agent AppAPI version readback mismatch")
     verify_runtime_image(entry)
-    return "installed" if current is None else "updated"
+    verify_runtime_health()
+    if updated[1] == "disabled":
+        occ(container, "app_api:app:enable", APP_ID)
+    require(installed_version(container) == (entry["version"], "enabled"), "Context Agent AppAPI readback mismatch")
+    return "recovered-current" if re_register else ("installed" if current is None else "updated")
 
 
 def main():
@@ -150,8 +220,9 @@ def main():
     parser.add_argument("--info-xml", required=True, type=Path)
     parser.add_argument("--expected-current")
     parser.add_argument("--repair-runtime", action="store_true")
+    parser.add_argument("--project")
     arguments = parser.parse_args()
-    print(provision(arguments.container, arguments.lock, arguments.info_xml, arguments.expected_current, arguments.repair_runtime))
+    print(provision(arguments.container, arguments.lock, arguments.info_xml, arguments.expected_current, arguments.repair_runtime, arguments.project))
 
 
 if __name__ == "__main__":

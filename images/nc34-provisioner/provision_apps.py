@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -17,8 +18,6 @@ import yaml
 
 
 MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
-APP_ORDER = ("assistant", "calendar", "calendar_dashboard", "deck", "notify_push", "bridgette")
-RUNTIME_OPTIONAL_APP_ORDER = ("previewgenerator", "spreed", "richdocuments", "onlyoffice", "files_antivirus")
 
 
 def fail(message):
@@ -38,11 +37,17 @@ def load_lock(path):
         lock = yaml.safe_load(source)
     if not isinstance(lock, dict) or lock.get("schema") != 1:
         fail("Unsupported app package lock")
-    if tuple(lock.get("apps", {})) != APP_ORDER + RUNTIME_OPTIONAL_APP_ORDER:
-        fail("Unexpected app package set or order")
-    if lock.get("bundled_apps") != {"app_api": "34.0.0"}:
-        fail("Unexpected bundled app dependency")
+    if not isinstance(lock.get("apps"), dict) or not isinstance(lock.get("bundled_apps"), dict):
+        fail("Invalid app package lock")
     for app_id, entry in lock["apps"].items():
+        if not isinstance(entry, dict):
+            fail(f"Invalid package entry: {app_id}")
+        if not isinstance(entry.get("provision", True), bool):
+            fail(f"Invalid provision flag: {app_id}")
+        if entry.get("provision", True) is not True:
+            continue
+        if not isinstance(app_id, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", app_id):
+            fail(f"Invalid app id: {app_id}")
         url = urlparse(entry["url"])
         if url.scheme != "https" or not url.hostname or not url.path.endswith(".tar.gz"):
             fail(f"Invalid archive URL for {app_id}")
@@ -76,38 +81,25 @@ def require_nextcloud_34(container):
         status.get("installed") is not True
         or status.get("maintenance") is not False
         or status.get("needsDbUpgrade") is not False
-        or not str(status.get("versionstring", "")).startswith("34.0.7")
+        or not str(status.get("versionstring", "")).startswith("34.")
     ):
-        fail("Nextcloud must be installed, upgraded, online, and at 34.0.7 before app provisioning")
+        fail("Nextcloud must be installed, upgraded, online, and at major version 34 before app provisioning")
 
 
-def require_bundled_app(container, app_id, version, enable):
+def require_bundled_app(container, app_id, _version, enable):
     listing = json.loads(run_occ(container, "app:list", "--output=json"))
     installed = listing.get("enabled", {}).get(app_id)
     disabled = listing.get("disabled", {}).get(app_id)
-    if installed != version and disabled != version:
-        fail(f"Bundled app {app_id} is absent or has an unexpected version")
-    if installed == version:
+    if isinstance(installed, str) and installed:
         return
+    if not isinstance(disabled, str) or not disabled:
+        fail(f"Bundled app {app_id} is absent")
     if not enable:
         fail(f"Bundled app {app_id} is disabled")
     run_occ(container, "app:enable", app_id)
     readback = json.loads(run_occ(container, "app:list", "--output=json"))
-    if readback.get("enabled", {}).get(app_id) != version:
-        fail(f"Bundled app {app_id} did not enable at the locked version")
-
-
-def require_enabled_apps(container, lock):
-    listing = json.loads(run_occ(container, "app:list", "--output=json"))
-    enabled = listing.get("enabled")
-    if not isinstance(enabled, dict):
-        fail("Nextcloud enabled-app readback is unavailable")
-    mismatched = [
-        app_id for app_id in APP_ORDER
-        if enabled.get(app_id) != lock["apps"][app_id]["version"]
-    ]
-    if mismatched:
-        fail("Required apps are not enabled at locked versions: " + ", ".join(mismatched))
+    if not readback.get("enabled", {}).get(app_id):
+        fail(f"Bundled app {app_id} did not enable")
 
 
 def archive_path(cache_dir, entry):
@@ -223,24 +215,32 @@ def provision(lock_path, app_dir, cache_dir, container, install_absent=False):
     for app_id, version in lock["bundled_apps"].items():
         require_bundled_app(container, app_id, version, install_absent)
 
+    managed_apps = {app_id: entry for app_id, entry in lock["apps"].items() if entry.get("provision", True) is True}
+    installed_missing = []
     problems = []
-    for app_id in APP_ORDER:
-        entry = lock["apps"][app_id]
+    for app_id, entry in managed_apps.items():
         destination = app_dir / app_id
+        if destination.exists() or destination.is_symlink():
+            version = installed_version(destination)
+            listing = json.loads(run_occ(container, "app:list", "--output=json"))
+            if not listing.get("enabled", {}).get(app_id):
+                run_occ(container, "app:enable", app_id)
+            print(f"{app_id}: preserving installed version {version}")
+            continue
         if not install_absent:
-            if destination.exists() or destination.is_symlink():
-                version = installed_version(destination)
-                print(f"{app_id}: {version} ({'match' if version == entry['version'] else 'mismatch'})")
-                if version != entry["version"]:
-                    problems.append(app_id)
-            else:
-                print(f"{app_id}: missing")
-                problems.append(app_id)
+            print(f"{app_id}: missing")
+            problems.append(app_id)
             continue
         print(f"{app_id}: {install_missing(app_dir, cache_dir, container, app_id, entry)}")
+        installed_missing.append(app_id)
     if problems:
-        fail("Missing or mismatched apps: " + ", ".join(problems))
-    require_enabled_apps(container, lock)
+        fail("Missing apps: " + ", ".join(problems))
+    listing = json.loads(run_occ(container, "app:list", "--output=json"))
+    enabled = listing.get("enabled", {})
+    if any(not isinstance(enabled.get(app_id), str) or not enabled[app_id] for app_id in managed_apps):
+        fail("Required apps are not enabled")
+    if any(enabled.get(app_id) != managed_apps[app_id]["version"] for app_id in installed_missing):
+        fail("Newly installed apps did not enable at their locked versions")
 
 
 def main():
