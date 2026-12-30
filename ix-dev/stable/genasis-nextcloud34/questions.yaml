@@ -488,6 +488,17 @@ questions:
                 schema:
                   type: boolean
                   default: false
+              - variable: auto_provision
+                label: Provision locked Nextcloud apps and Context Agent
+                description: |
+                  On first start, install the six locked PHP apps and Context Agent 2.13.0.1.
+                  The app instance must be named nextcloud. A private app-owned receipt records
+                  the result. Leave this disabled when upgrading an existing installation
+                  unless you explicitly want this provisioning action.
+                schema:
+                  type: boolean
+                  default: false
+                  show_if: [["enabled", "=", true]]
               - variable: shared_key
                 label: Shared Key
                 description: |
